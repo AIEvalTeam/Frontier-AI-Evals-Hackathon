@@ -92,7 +92,8 @@ def parse_args():
 
 def main():
     args = parse_args()
-    api_key = os.environ.get("MODEL_API_KEY")
+    # Removed from the environment so the model's shell commands cannot read it.
+    api_key = os.environ.pop("MODEL_API_KEY", None)
     if not api_key:
         print("[agent] MODEL_API_KEY is not set", file=sys.stderr)
         return 2
