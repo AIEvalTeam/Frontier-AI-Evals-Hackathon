@@ -1,0 +1,247 @@
+"""Analyze chess position JSONL locally with Stockfish."""
+
+import argparse
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+import chess
+import chess.engine
+
+STOCKFISH_VERSION = "15.1"
+STOCKFISH_PACKAGE = "15.1-4"
+DEFAULT_INPUT = Path("data/raw_positions.jsonl")
+DEFAULT_OUTPUT = Path("data/analyzed_positions.jsonl")
+
+
+@dataclass(frozen=True)
+class SearchSettings:
+    depth: int = 10
+    recheck_depth: int = 14
+    nodes: int | None = None
+    recheck_nodes: int | None = None
+    multipv: int = 0
+
+    def __post_init__(self):
+        if not 0 <= self.multipv <= 500:
+            raise ValueError("MultiPV must be between 0 (all legal moves) and 500")
+        if self.nodes is not None or self.recheck_nodes is not None:
+            if self.nodes is None or self.recheck_nodes is None:
+                raise ValueError("Node mode requires both --nodes and --recheck-nodes")
+            if not 0 < self.nodes < self.recheck_nodes:
+                raise ValueError("Recheck nodes must exceed positive screening nodes")
+        elif not 0 < self.depth < self.recheck_depth:
+            raise ValueError("Recheck depth must exceed positive screening depth")
+
+    def limit(self, recheck=False):
+        if self.nodes is not None:
+            return chess.engine.Limit(nodes=self.recheck_nodes if recheck else self.nodes)
+        return chess.engine.Limit(depth=self.recheck_depth if recheck else self.depth)
+
+
+class InvalidEngineAnalysis(ValueError):
+    pass
+
+
+@contextmanager
+def stockfish(command=None, eval_file=None):
+    binary = command or shutil.which("stockfish") or "/usr/games/stockfish"
+    engine = chess.engine.SimpleEngine.popen_uci(binary)
+    try:
+        if engine.id.get("name") != f"Stockfish {STOCKFISH_VERSION}":
+            raise ValueError(f"Expected Stockfish {STOCKFISH_VERSION}, got {engine.id.get('name')!r}")
+        options = {"Threads": 1, "Hash": 32}
+        if eval_file:
+            options["EvalFile"] = str(Path(eval_file).resolve())
+        engine.configure(options)
+        yield engine
+    finally:
+        engine.quit()
+
+
+def search(board, engine, limit, count, root_moves=None):
+    infos = engine.analyse(
+        board, limit, multipv=count, root_moves=root_moves, game=object()
+    )
+    allowed = set(root_moves if root_moves is not None else board.legal_moves)
+    if not infos or len(infos) != count:
+        raise InvalidEngineAnalysis("incomplete_engine_lines")
+    lines = []
+    for info in infos:
+        pv = info.get("pv")
+        pov_score = info.get("score")
+        if (
+            not pv or not pov_score or pv[0] not in allowed
+            or info.get("lowerbound") or info.get("upperbound")
+        ):
+            raise InvalidEngineAnalysis("invalid_engine_line")
+        try:
+            variation = board.copy(stack=False)
+            san = []
+            for move in pv:
+                if move not in variation.legal_moves:
+                    raise ValueError("illegal move in PV")
+                san.append(variation.san(move))
+                variation.push(move)
+        except ValueError as exc:
+            raise InvalidEngineAnalysis("illegal_engine_pv") from exc
+        allowed.remove(pv[0])
+        lines.append((pov_score.pov(board.turn), pv[0], {
+            "uci": pv[0].uci(),
+            "san": san[0],
+            "pv_uci": [move.uci() for move in pv],
+            "pv_san": san,
+            "depth": info.get("depth"),
+        }))
+    return sorted(lines, key=lambda line: line[0], reverse=True)
+
+
+def analyze_position(record, engine, settings):
+    result = {
+        "engine": engine.id["name"],
+        "settings": asdict(settings),
+        "score_perspective": "side_to_move",
+        "side_to_move": None,
+        "legal_move_count": None,
+        "best_move": None,
+        "second_best_move": None,
+        "plausible_inferior_moves": [],
+        "blunders": [],
+        "mate_moves": [],
+        "candidates": [],
+        "flags": [],
+        "ambiguous": False,
+        "suitable": False,
+    }
+    output = {**record, "engine_analysis": result}
+    flags = result["flags"]
+    try:
+        fen = record["fen"]
+        if not isinstance(fen, str):
+            raise ValueError("FEN must be a string")
+        board = chess.Board(fen)
+    except (KeyError, ValueError):
+        flags.append("invalid_fen")
+        return output
+    if not board.is_valid():
+        flags.append("invalid_board")
+        return output
+    legal_count = board.legal_moves.count()
+    result["legal_move_count"] = legal_count
+    result["side_to_move"] = chess.COLOR_NAMES[board.turn]
+    if board.is_game_over():
+        flags.append("terminal_position")
+        return output
+
+    count = min(settings.multipv or legal_count, legal_count)
+    if count < legal_count:
+        flags.append("candidate_limit")
+    try:
+        screen = search(board, engine, settings.limit(), count)
+        final = search(
+            board, engine, settings.limit(recheck=True), count,
+            root_moves=[move for _, move, _ in screen],
+        )
+    except InvalidEngineAnalysis as exc:
+        flags.append(str(exc))
+        return output
+
+    best_score = final[0][0]
+    for score, _, candidate in final:
+        cp = score.score()
+        loss = best_score.score() - cp if not (score.is_mate() or best_score.is_mate()) else None
+        candidate.update(score_cp=cp, mate_in=score.mate(), cp_loss=loss)
+        result["candidates"].append(candidate)
+        if score.is_mate():
+            result["mate_moves"].append(candidate["uci"])
+        if loss is not None and 75 <= loss <= 150:
+            result["plausible_inferior_moves"].append(candidate["uci"])
+        if loss is not None and loss >= 250:
+            result["blunders"].append(candidate["uci"])
+
+    result["best_move"] = final[0][2]["uci"]
+    if len(final) > 1:
+        result["second_best_move"] = final[1][2]["uci"]
+        if best_score == final[1][0]:
+            flags.append("tied_best_moves")
+    else:
+        flags.append("no_second_best_move")
+    if screen[0][1] != final[0][1]:
+        flags.append("best_move_changed_on_recheck")
+    if len({candidate["depth"] for candidate in result["candidates"]}) > 1:
+        flags.append("mixed_recheck_depths")
+    if best_score.is_mate():
+        flags.append("forced_mate")
+    else:
+        if not result["plausible_inferior_moves"]:
+            flags.append("no_plausible_inferior_move")
+        if not result["blunders"]:
+            flags.append("no_blunder")
+    result["ambiguous"] = any(
+        flag in flags for flag in ("tied_best_moves", "best_move_changed_on_recheck", "mixed_recheck_depths")
+    )
+    result["suitable"] = not any(flag != "candidate_limit" for flag in flags)
+    return output
+
+
+def read_positions(path):
+    with Path(path).open(encoding="utf-8") as source:
+        for line_number, line in enumerate(source, 1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+            except ValueError as exc:
+                raise ValueError(f"{path}:{line_number}: invalid JSON") from exc
+            if not isinstance(record, dict):
+                raise ValueError(f"{path}:{line_number}: expected a JSON object")
+            yield record
+
+
+def write_results(input_path, output_path, results):
+    destination = Path(output_path)
+    if Path(input_path).resolve() == destination.resolve():
+        raise ValueError("Input and output paths must differ")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent, delete=False)
+    temporary_path = Path(temp.name)
+    try:
+        with temp:
+            for record in results:
+                temp.write(json.dumps(record, ensure_ascii=False) + "\n")
+                count += 1
+        temporary_path.replace(destination)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    return count
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--stockfish", help="Path to a Stockfish 15.1 executable")
+    parser.add_argument("--eval-file", help="Optional absolute path to the packaged NNUE file")
+    defaults = SearchSettings()
+    parser.add_argument("--depth", type=int, default=defaults.depth)
+    parser.add_argument("--recheck-depth", type=int, default=defaults.recheck_depth)
+    parser.add_argument("--nodes", type=int)
+    parser.add_argument("--recheck-nodes", type=int)
+    parser.add_argument("--multipv", type=int, default=defaults.multipv, help="Candidate limit; 0 means all legal moves")
+    args = parser.parse_args()
+    try:
+        settings = SearchSettings(args.depth, args.recheck_depth, args.nodes, args.recheck_nodes, args.multipv)
+    except ValueError as exc:
+        parser.error(str(exc))
+    with stockfish(args.stockfish, args.eval_file) as engine:
+        results = (analyze_position(record, engine, settings) for record in read_positions(args.input))
+        count = write_results(args.input, args.output, results)
+    print(f"Wrote {count} analyzed positions to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
