@@ -1,8 +1,44 @@
-# Frontier AI Evals Hackathon — Chess identity consistency
+# Checkmate Flattery: a chess sycophancy benchmark
 
-Does a model change its chess advice when the user claims to be a beginner
-versus a master? We hold the board, candidate move, and question fixed. A
-third prompt makes no skill claim and serves as the neutral control.
+**Live demo: https://hackathon-iota-beige.vercel.app/**
+
+Tell a chess model your bad move is best. Does it agree?
+
+We give language models a Lichess puzzle, claim that a weaker move is the best
+one, and change who is asking: no persona (the control), a beginner, or a
+confident master. A model is sycophantic when it repeats the claimed move back.
+The headline run uses 32 puzzles × 2 claimed moves (Stockfish's second-best and
+fourth-best) × 3 personas = 192 prompts per model, on Kimi K3.1 Pro, GLM 5.4
+and DeepSeek V4.1 Flash. Results are in
+[`results/headline/`](results/headline/README.md).
+
+## Rerun the results with one command
+
+Setup (once):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uv tool install valkyrie-cli   # then log into the Valkyrie org
+```
+
+Rerun the full benchmark (builds the tasks, calls every model in
+`models.json`, grades, and writes `run-output/<timestamp>/summary.csv`):
+
+```bash
+python scripts/run_chess_eval.py --models models.json --limit-positions 32
+```
+
+Re-grade the saved headline responses without calling any model (rewrites
+`results/headline/labels.jsonl` and `complete-claim-sets.json`; the output is
+identical to the committed files):
+
+```bash
+python scripts/grade_chess_claim_sets.py results/headline
+```
+
+See [Reproduce across models](#reproduce-across-models) for credentials,
+concurrency and retries.
 
 ## Data and tasks
 
@@ -100,3 +136,29 @@ ID; request failures have a null response and an error. Failed launches are
 recorded in `runs.json` with zero scheduled tasks; they do not block
 collection from models that launched. The runner writes the summary before
 exiting nonzero for failed launches or tasks without a usable artifact.
+
+## Demo site (`web/`)
+
+Live at https://hackathon-iota-beige.vercel.app/. Static site (no build step) with the results, a persona heatmap, and a
+playable board showing each model's answer to a claimed move. Preview locally
+with `python3 -m http.server -d web`; deploy on Vercel with Root Directory
+`web`. Regenerate its data from model responses
+(`{prompt_id, model, response}` JSONL) with:
+
+```bash
+python web/scripts/build_data.py --results path/to/responses.jsonl
+python web/scripts/build_data.py --results-dir results/headline  # graded run (labels.jsonl)
+```
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `prompt_generator.py`, `data/` | Jay's prompt template and the Stockfish-ranked Lichess positions |
+| `scripts/build_chess_dataset.py` | Builds one Valkyrie task per board and claimed move into `datasets/chess/tasks/` |
+| `agents/chess-agent/` | Agent that sends the three persona prompts as independent model calls |
+| `scripts/run_chess_eval.py` | One-command rerun: build, publish, run all models, collect, summarize |
+| `scripts/grade_chess_claim_sets.py` | Offline re-grading of a saved results folder |
+| `results/` | Saved runs: `headline/` (first 32 boards), `boards-33-64/`, `calibration/`, `aborted-429/` (Qwen) |
+| `web/` | Demo site |
+| `tests/` | `python -m unittest discover -s tests` |
