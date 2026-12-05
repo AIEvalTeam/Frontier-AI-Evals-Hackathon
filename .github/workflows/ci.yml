@@ -15,4 +15,4 @@ jobs:
       - name: Grader accepts the reference solution
         run: scripts/local_e2e.sh oracle | tee oracle.log && grep -q '"reward": 1.0' oracle.log
       - name: Agent pipeline works with a fake model
-        run: scripts/local_e2e.sh mock
+        run: scripts/local_e2e.sh mock | tee mock.log && grep -q '"partial_credit": 0.6}' mock.log && ! grep -q 'agent exited non-zero' mock.log
