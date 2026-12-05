@@ -9,11 +9,12 @@ data/cache/
 data/lichess_db_puzzle*
 datasets/.DS_Store
 chess-sycophancy-prompts/.DS_Store
-.DS_Store
 .env
 .env.*
 .modal.toml
 credentials.json
 secrets/
-.venv/
 run-output/
+/datasets/chess/tasks/
+.DS_Store
+.venv/
