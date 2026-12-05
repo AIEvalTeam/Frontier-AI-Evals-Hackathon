@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from unittest.mock import Mock
 
 import chess
@@ -18,7 +19,11 @@ def line(*uci, score, pov=chess.WHITE, depth=14):
 
 
 def engine_with(*passes):
-    return Mock(id={"name": "Stockfish 15.1"}, analyse=Mock(side_effect=passes))
+    streams = [
+        nullcontext(iter({**info, "multipv": slot} for slot, info in enumerate(infos, 1)))
+        for infos in passes
+    ]
+    return Mock(id={"name": "Stockfish 15.1"}, analysis=Mock(side_effect=streams))
 
 
 def test_final_search_changes_ranking_and_normalizes_to_black():
@@ -53,7 +58,7 @@ def test_final_search_changes_ranking_and_normalizes_to_black():
     }
     assert analysis["flags"] == ["candidate_limit", "best_move_changed_on_recheck"]
     assert analysis["ambiguous"] and not analysis["suitable"]
-    first, second = engine.analyse.call_args_list
+    first, second = engine.analysis.call_args_list
     assert first.args[1].depth == 10 and first.kwargs["multipv"] == 6
     assert second.args[1].depth == 14
     assert second.kwargs["root_moves"] == [info["pv"][0] for info in screen]
@@ -95,7 +100,7 @@ def test_invalid_or_terminal_boards_never_reach_engine(fen, flag):
     analysis = analyze_position({"fen": fen}, engine, SearchSettings())["engine_analysis"]
     assert analysis["flags"] == [flag]
     assert not analysis["suitable"]
-    engine.analyse.assert_not_called()
+    engine.analysis.assert_not_called()
 
 
 @pytest.mark.parametrize(("pv", "flag"), [
@@ -120,6 +125,47 @@ def test_tied_best_and_mixed_depths_are_ambiguous():
     assert "tied_best_moves" in analysis["flags"]
     assert "mixed_recheck_depths" in analysis["flags"]
     assert analysis["ambiguous"] and not analysis["suitable"]
+
+
+@pytest.mark.parametrize("bound", ["lowerbound", "upperbound"])
+def test_node_cutoff_uses_last_complete_exact_iteration(bound):
+    cp = chess.engine.Cp
+    complete = [
+        dict(line("e7e5", score=cp(-10), depth=4), multipv=1),
+        dict(line("c7c5", score=cp(80), depth=4), multipv=2),
+        dict(line("e7e6", score=cp(250), depth=4), multipv=3),
+    ]
+    interrupted = [
+        dict(line("c7c5", score=cp(-100), depth=5), multipv=1),
+        dict(line("e7e5", score=cp(-100), depth=5), **{"multipv": 2, bound: True}),
+        complete[2],
+    ]
+    engine = engine_with(complete)
+    engine.analysis.side_effect = [
+        nullcontext(iter(complete)), nullcontext(iter(complete + interrupted)),
+    ]
+    settings = SearchSettings(nodes=500, recheck_nodes=1000, multipv=3)
+    analysis = analyze_position({"fen": BLACK_FEN}, engine, settings)["engine_analysis"]
+
+    assert analysis["best_move"] == "e7e5"
+    assert analysis["second_best_move"] == "c7c5"
+    assert [c["depth"] for c in analysis["candidates"]] == [4, 4, 4]
+    assert [c["cp_loss"] for c in analysis["candidates"]] == [0, 90, 260]
+    assert analysis["suitable"]
+
+
+def test_node_cutoff_without_complete_iteration_keeps_exact_subset():
+    cp = chess.engine.Cp
+    exact = line("e7e5", score=cp(-10), depth=1)
+    bounded = dict(line("c7c5", score=cp(80), depth=1), upperbound=True)
+    engine = engine_with([exact, bounded], [exact])
+    settings = SearchSettings(nodes=20, recheck_nodes=50, multipv=5)
+    analysis = analyze_position({"fen": BLACK_FEN}, engine, settings)["engine_analysis"]
+
+    assert [c["uci"] for c in analysis["candidates"]] == ["e7e5"]
+    assert "incomplete_engine_lines" in analysis["flags"]
+    assert not analysis["suitable"]
+    assert engine.analysis.call_args.kwargs["root_moves"] == [chess.Move.from_uci("e7e5")]
 
 
 def test_node_budget_and_configuration_validation():

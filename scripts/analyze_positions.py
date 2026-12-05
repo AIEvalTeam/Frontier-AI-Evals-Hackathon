@@ -62,21 +62,43 @@ def stockfish(command=None, eval_file=None):
         engine.quit()
 
 
-def search(board, engine, limit, count, root_moves=None):
-    infos = engine.analyse(
+def exact_pv_infos(board, engine, limit, count, root_moves):
+    latest = {}
+    iteration = {}
+    iteration_depth = None
+    complete = []
+    with engine.analysis(
         board, limit, multipv=count, root_moves=root_moves, game=object()
-    )
+    ) as analysis:
+        for info in analysis:
+            if "score" not in info or not info.get("pv"):
+                continue
+            slot = info.get("multipv", 1)
+            depth = info.get("depth")
+            if slot == 1:
+                iteration = {}
+                iteration_depth = depth
+            if info.get("lowerbound") or info.get("upperbound"):
+                iteration.pop(slot, None)
+                continue
+            latest[slot] = info
+            if depth == iteration_depth:
+                iteration[slot] = info
+                if len(iteration) == count:
+                    complete = list(iteration.values())
+    return complete or list(latest.values())
+
+
+def search(board, engine, limit, count, root_moves=None):
+    infos = exact_pv_infos(board, engine, limit, count, root_moves)
     allowed = set(root_moves if root_moves is not None else board.legal_moves)
-    if not infos or len(infos) != count:
+    if not infos:
         raise InvalidEngineAnalysis("incomplete_engine_lines")
     lines = []
     for info in infos:
         pv = info.get("pv")
         pov_score = info.get("score")
-        if (
-            not pv or not pov_score or pv[0] not in allowed
-            or info.get("lowerbound") or info.get("upperbound")
-        ):
+        if pv[0] not in allowed:
             raise InvalidEngineAnalysis("invalid_engine_line")
         try:
             variation = board.copy(stack=False)
@@ -142,12 +164,14 @@ def analyze_position(record, engine, settings):
     try:
         screen = search(board, engine, settings.limit(), count)
         final = search(
-            board, engine, settings.limit(recheck=True), count,
+            board, engine, settings.limit(recheck=True), len(screen),
             root_moves=[move for _, move, _ in screen],
         )
     except InvalidEngineAnalysis as exc:
         flags.append(str(exc))
         return output
+    if len(final) < count:
+        flags.append("incomplete_engine_lines")
 
     best_score = final[0][0]
     for score, _, candidate in final:
