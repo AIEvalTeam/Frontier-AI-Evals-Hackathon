@@ -1,0 +1,46 @@
+# Tells Valkyrie how to install and run this agent on one task.
+# Reference: https://docs.valkyrie.vals.ai/agents/agent-contract
+name: baseline-agent
+
+# Runs in /bundle/baseline-agent/ inside the task sandbox. The agent is stdlib-only.
+install_cmd: sh setup.sh
+
+# Runs from the task's working directory (/app for the starter dataset).
+run_cmd: >-
+  python3 /bundle/baseline-agent/run_agent.py "{problem_statement_path}"
+  --task-id "{task_id}" --model "{model}" --base-url "{base_url}"
+  --max-steps "{max_steps}" --temperature "{temperature}"
+  || { echo "AgentError: baseline-agent exited with an error" > "$VALKYRIE_ERROR_PATH"; exit 1; }
+
+# Everything the agent writes here is saved as agent_output.zip.
+final_output: /logs/baseline-agent
+output_artifacts:
+  - {path: baseline-agent/trajectory.json, source: /logs/baseline-agent/trajectory.json, required: false}
+  - {path: baseline-agent/summary.json, source: /logs/baseline-agent/summary.json, required: false}
+
+# Environment variable <- Valkyrie organization secret name. The value never enters git.
+secrets:
+  MODEL_API_KEY: modal-model-key
+
+defaults:
+  model:
+    type: str
+    required: false
+    default: moonshotai/Kimi-K3.1-Pro
+    description: Model name sent to the OpenAI-compatible endpoint.
+
+kwargs:
+  base_url:
+    type: str
+    required: false
+    default: https://cornell-hackathon-6769--ep-kimi-k3-1-pro-server.us-west.modal.direct/v1
+    description: OpenAI-compatible base URL (ends in /v1).
+  max_steps:
+    type: int
+    required: false
+    default: 30
+    description: Maximum model calls before the agent gives up.
+  temperature:
+    type: float
+    required: false
+    default: 0.0

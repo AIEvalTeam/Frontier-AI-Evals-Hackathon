@@ -1,0 +1,5 @@
+{
+  "status": "success",
+  "scores": {"accuracy": {"value": 1.0}, "partial_credit": {"value": 1.0}},
+  "metadata": {"passed": 9, "total": 9, "error": null, "cases": []}
+}

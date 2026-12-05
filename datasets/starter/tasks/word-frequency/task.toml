@@ -1,0 +1,37 @@
+schema_version = "1.3"
+
+# Files copied from the agent's sandbox into the separate grader sandbox.
+artifacts = ["/app/solution.py"]
+
+[task]
+name = "cornell-hackathon/word-frequency"
+description = "Write a Python function that returns the n most common words in a text."
+authors = []
+keywords = ["python", "warmup"]
+
+[metadata]
+difficulty = "easy"
+category = "programming"
+tags = ["warmup", "python"]
+
+[metadata.valkyrie]
+verifier_result_file = "details.json"
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+# python:3.12-slim, pinned by digest so every run uses identical bytes.
+docker_image = "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+workdir = "/app"
+cpus = 1
+memory_mb = 2048
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 120.0
+
+[verifier.environment]
+network_mode = "no-network"
+cpus = 1
+memory_mb = 1024

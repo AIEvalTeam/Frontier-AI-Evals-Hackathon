@@ -1,0 +1,12 @@
+# Local run outputs (scripts/local_e2e.sh)
+runs/
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.key
+modal.json
+# Python
+__pycache__/
+*.pyc
+.venv/

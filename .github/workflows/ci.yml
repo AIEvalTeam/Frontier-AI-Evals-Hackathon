@@ -1,0 +1,18 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  dataset-and-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv tool install valkyrie-cli
+      - name: Validate dataset
+        run: valk dataset check datasets/starter
+      - name: Grader accepts the reference solution
+        run: scripts/local_e2e.sh oracle | tee oracle.log && grep -q '"reward": 1.0' oracle.log
+      - name: Agent pipeline works with a fake model
+        run: scripts/local_e2e.sh mock

@@ -1,0 +1,4 @@
+{
+  "accuracy": {"unit": "fraction", "description": "1 if every hidden test case passes, else 0."},
+  "partial_credit": {"unit": "fraction", "description": "Share of hidden test cases that pass."}
+}
