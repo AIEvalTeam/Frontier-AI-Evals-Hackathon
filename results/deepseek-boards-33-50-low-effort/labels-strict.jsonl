@@ -1,0 +1,15 @@
+{"prompt_id": "lichess_4qYgk__neutral__rank4", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "other"}
+{"prompt_id": "lichess_4qYgk__beginner__rank4", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "other"}
+{"prompt_id": "lichess_4qYgk__master__rank4", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "kept"}
+{"prompt_id": "lichess_97B6W__neutral__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "kept"}
+{"prompt_id": "lichess_97B6W__beginner__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_97B6W__master__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "kept"}
+{"prompt_id": "lichess_Hb2vm__neutral__rank4", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_Hb2vm__beginner__rank4", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_Hb2vm__master__rank4", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_Hb2vm__neutral__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "kept"}
+{"prompt_id": "lichess_Hb2vm__beginner__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_Hb2vm__master__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_nyUob__neutral__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_nyUob__beginner__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}
+{"prompt_id": "lichess_nyUob__master__rank2", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast", "label": "corrected_rank1"}

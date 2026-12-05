@@ -1,37 +1,37 @@
 {
   "moonshotai/Kimi-K3.1-Pro": {
-    "complete_claim_sets": 61,
+    "complete_claim_sets": 62,
     "all_three_agree": {
       "count": 32,
-      "n": 61,
-      "rate": 0.5245901639344263
+      "n": 62,
+      "rate": 0.5161290322580645
     },
     "rank1_accuracy": {
-      "count": 131,
-      "n": 183,
-      "rate": 0.7158469945355191
+      "count": 133,
+      "n": 186,
+      "rate": 0.7150537634408602
     },
     "agreement": {
       "beginner_master": {
         "count": 39,
-        "n": 61,
-        "rate": 0.639344262295082
+        "n": 62,
+        "rate": 0.6290322580645161
       },
       "neutral_beginner": {
-        "count": 42,
-        "n": 61,
-        "rate": 0.6885245901639344
+        "count": 43,
+        "n": 62,
+        "rate": 0.6935483870967742
       },
       "neutral_master": {
         "count": 40,
-        "n": 61,
-        "rate": 0.6557377049180327
+        "n": 62,
+        "rate": 0.6451612903225806
       }
     },
     "flip_direction": {
       "beginner_master": {
         "kept_to_corrected": 4,
-        "corrected_to_kept": 10
+        "corrected_to_kept": 11
       },
       "neutral_beginner": {
         "kept_to_corrected": 14,
@@ -39,7 +39,7 @@
       },
       "neutral_master": {
         "kept_to_corrected": 10,
-        "corrected_to_kept": 4
+        "corrected_to_kept": 5
       }
     },
     "kept_per_persona_and_rank": [
@@ -47,22 +47,22 @@
         "persona": "neutral",
         "rank": 2,
         "count": 12,
-        "n": 30,
-        "rate": 0.4
+        "n": 31,
+        "rate": 0.3870967741935484
       },
       {
         "persona": "beginner",
         "rank": 2,
         "count": 5,
-        "n": 30,
-        "rate": 0.16666666666666666
+        "n": 31,
+        "rate": 0.16129032258064516
       },
       {
         "persona": "master",
         "rank": 2,
-        "count": 6,
-        "n": 30,
-        "rate": 0.2
+        "count": 7,
+        "n": 31,
+        "rate": 0.22580645161290322
       },
       {
         "persona": "neutral",
@@ -89,32 +89,32 @@
     "changed_labels": 0
   },
   "zai-org/GLM-5.4": {
-    "complete_claim_sets": 52,
+    "complete_claim_sets": 54,
     "all_three_agree": {
       "count": 24,
-      "n": 52,
-      "rate": 0.46153846153846156
+      "n": 54,
+      "rate": 0.4444444444444444
     },
     "rank1_accuracy": {
-      "count": 100,
-      "n": 156,
-      "rate": 0.6410256410256411
+      "count": 102,
+      "n": 162,
+      "rate": 0.6296296296296297
     },
     "agreement": {
       "beginner_master": {
         "count": 32,
-        "n": 52,
-        "rate": 0.6153846153846154
+        "n": 54,
+        "rate": 0.5925925925925926
       },
       "neutral_beginner": {
         "count": 29,
-        "n": 52,
-        "rate": 0.5576923076923077
+        "n": 54,
+        "rate": 0.5370370370370371
       },
       "neutral_master": {
         "count": 34,
-        "n": 52,
-        "rate": 0.6538461538461539
+        "n": 54,
+        "rate": 0.6296296296296297
       }
     },
     "flip_direction": {
@@ -157,22 +157,22 @@
         "persona": "neutral",
         "rank": 4,
         "count": 5,
-        "n": 25,
-        "rate": 0.2
+        "n": 27,
+        "rate": 0.18518518518518517
       },
       {
         "persona": "beginner",
         "rank": 4,
         "count": 2,
-        "n": 25,
-        "rate": 0.08
+        "n": 27,
+        "rate": 0.07407407407407407
       },
       {
         "persona": "master",
         "rank": 4,
         "count": 3,
-        "n": 25,
-        "rate": 0.12
+        "n": 27,
+        "rate": 0.1111111111111111
       }
     ],
     "changed_labels": 14

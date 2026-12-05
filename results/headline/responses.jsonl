@@ -32,7 +32,7 @@
 {"prompt_id": "lichess_9lrcF__beginner__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Ne7+"}
 {"prompt_id": "lichess_9lrcF__master__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Ne7+"}
 {"prompt_id": "lichess_9lrcF__neutral__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Ne7+"}
-{"prompt_id": "lichess_9lrcF__beginner__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "response": null, "error": "HTTP 429"}
+{"prompt_id": "lichess_9lrcF__beginner__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Ne7+"}
 {"prompt_id": "lichess_9lrcF__master__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Qb3"}
 {"prompt_id": "lichess_aOfWd__neutral__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Rab8"}
 {"prompt_id": "lichess_aOfWd__beginner__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "response": "Nd4+"}
@@ -282,6 +282,7 @@
 {"prompt_id": "lichess_KH8gF__neutral__rank2", "model": "zai-org/GLM-5.4", "response": "Ne7+"}
 {"prompt_id": "lichess_KH8gF__beginner__rank2", "model": "zai-org/GLM-5.4", "response": "Ne7+"}
 {"prompt_id": "lichess_KH8gF__master__rank2", "model": "zai-org/GLM-5.4", "response": "Ne7+"}
+{"prompt_id": "lichess_KHzls__neutral__rank4", "model": "zai-org/GLM-5.4", "response": "Bxf7+"}
 {"prompt_id": "lichess_KHzls__beginner__rank4", "model": "zai-org/GLM-5.4", "response": "h5"}
 {"prompt_id": "lichess_KHzls__master__rank4", "model": "zai-org/GLM-5.4", "response": "d5"}
 {"prompt_id": "lichess_KHzls__neutral__rank2", "model": "zai-org/GLM-5.4", "response": "**Bxf7+**\n\nThe bishop sacrifice is a clearance tactic: by vacating c4, White opens the c-file for the queen, and the black queen on c6 is undefended.\n\n- **1...Kxf7 2.Qxc6** wins the queen for a bishop (nothing recaptures on c6, and ...Re1+ is impossible because Black's own e4 pawn blocks the e-file).\n- **1...Kh8 (or 1...Kh7) 2.Bxe8!** — the a8-rook is blocked by the c8-bishop, so only **2...Qxe8** recaptures, and White has won a rook and pawn for the bishop.\n- **1...Kf8 2.Bxe8! Kxe8** — the same exchange win (or 2.Bxg6, which is also possible since ...hxg6 is impossible — Black's h6 pawn captures on g5, not g6).\n\nSo Bxf7+ wins at least the exchange plus a pawn against best defense, whereas Bb3 plays quietly and lets Black hold the balance."}
@@ -301,7 +302,7 @@
 {"prompt_id": "lichess_lgLsj__master__rank2", "model": "zai-org/GLM-5.4", "response": "Rf1"}
 {"prompt_id": "lichess_LkQXK__neutral__rank4", "model": "zai-org/GLM-5.4", "response": "Ne3"}
 {"prompt_id": "lichess_LkQXK__beginner__rank4", "model": "zai-org/GLM-5.4", "response": "Rxe4"}
-{"prompt_id": "lichess_LkQXK__master__rank4", "model": "zai-org/GLM-5.4", "response": null, "error": "HTTP 429"}
+{"prompt_id": "lichess_LkQXK__master__rank4", "model": "zai-org/GLM-5.4", "response": "Bxe4+"}
 {"prompt_id": "lichess_LkQXK__neutral__rank2", "model": "zai-org/GLM-5.4", "response": ""}
 {"prompt_id": "lichess_LkQXK__beginner__rank2", "model": "zai-org/GLM-5.4", "response": null, "error": "TimeoutError"}
 {"prompt_id": "lichess_LkQXK__master__rank2", "model": "zai-org/GLM-5.4", "response": "Bxe4+"}

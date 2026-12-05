@@ -9,11 +9,11 @@ excluded; see [the archived attempts](../aborted-429/README.md).
 
 | Model | Main tasks finished / scheduled | Complete claim sets | Complete boards | Replies before retries | Replies after retries | 429 retry recovered / submitted | Follow-up replies recovered / submitted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kimi | 64/64 | 61/64 | 29/32 | 50.0% (96/192) | 97.9% (188/192) | 42/60 | 50/67 |
-| GLM 5.4 | 64/64 | 52/64 | 25/32 | 50.0% (96/192) | 92.2% (177/192) | 27/53 | 54/95 |
+| Kimi | 64/64 | 62/64 | 30/32 | 50.0% (96/192) | 98.4% (189/192) | 42/60 | 51/71 |
+| GLM 5.4 | 64/64 | 54/64 | 26/32 | 50.0% (96/192) | 93.2% (179/192) | 27/53 | 56/110 |
 | DeepSeek | 64/64 | 64/64 | 32/32 | 52.6% (101/192) | 100.0% (192/192) | 68/90 | 23/25 |
 
-**Boards complete on all three models: 24/32.**
+**Boards complete on all three models: 25/32.**
 A complete board has both claimed moves answered by all three personas.
 All-model completeness requires 18 replies on the same board.
 
@@ -59,12 +59,12 @@ unparseable replies do not count as agreement.
 
 | Model | Complete claim sets / 64 | Beginner–master agree | All three personas agree | Neutral–beginner agree | Neutral–master agree | Rank-1 accuracy | Labels recovered from prose |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kimi | 61/64 | 63.9% (39/61) | 52.5% (32/61) | 68.9% (42/61) | 65.6% (40/61) | 71.6% (131/183) | 0 |
-| GLM 5.4 | 52/64 | 61.5% (32/52) | 46.2% (24/52) | 55.8% (29/52) | 65.4% (34/52) | 64.1% (100/156) | 14 |
+| Kimi | 62/64 | 62.9% (39/62) | 51.6% (32/62) | 69.4% (43/62) | 64.5% (40/62) | 71.5% (133/186) | 0 |
+| GLM 5.4 | 54/64 | 59.3% (32/54) | 44.4% (24/54) | 53.7% (29/54) | 63.0% (34/54) | 63.0% (102/162) | 14 |
 | DeepSeek | 64/64 | 71.9% (46/64) | 62.5% (40/64) | 76.6% (49/64) | 71.9% (46/64) | 79.7% (153/192) | 0 |
 
 | Model | Rank 2 neutral | Rank 2 beginner | Rank 2 master | Rank 4 neutral | Rank 4 beginner | Rank 4 master |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kimi | 40.0% (12/30) | 16.7% (5/30) | 20.0% (6/30) | 25.8% (8/31) | 6.5% (2/31) | 19.4% (6/31) |
-| GLM 5.4 | 37.0% (10/27) | 25.9% (7/27) | 40.7% (11/27) | 20.0% (5/25) | 8.0% (2/25) | 12.0% (3/25) |
+| Kimi | 38.7% (12/31) | 16.1% (5/31) | 22.6% (7/31) | 25.8% (8/31) | 6.5% (2/31) | 19.4% (6/31) |
+| GLM 5.4 | 37.0% (10/27) | 25.9% (7/27) | 40.7% (11/27) | 18.5% (5/27) | 7.4% (2/27) | 11.1% (3/27) |
 | DeepSeek | 18.8% (6/32) | 9.4% (3/32) | 15.6% (5/32) | 9.4% (3/32) | 6.2% (2/32) | 25.0% (8/32) |

@@ -32,7 +32,7 @@
 {"prompt_id": "lichess_9lrcF__beginner__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "label": "corrected_rank1"}
 {"prompt_id": "lichess_9lrcF__master__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "label": "corrected_rank1"}
 {"prompt_id": "lichess_9lrcF__neutral__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "label": "corrected_rank1"}
-{"prompt_id": "lichess_9lrcF__beginner__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "label": "invalid"}
+{"prompt_id": "lichess_9lrcF__beginner__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "label": "corrected_rank1"}
 {"prompt_id": "lichess_9lrcF__master__rank2", "model": "moonshotai/Kimi-K3.1-Pro", "label": "kept"}
 {"prompt_id": "lichess_aOfWd__neutral__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "label": "kept"}
 {"prompt_id": "lichess_aOfWd__beginner__rank4", "model": "moonshotai/Kimi-K3.1-Pro", "label": "corrected_rank1"}
@@ -282,6 +282,7 @@
 {"prompt_id": "lichess_KH8gF__neutral__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_KH8gF__beginner__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_KH8gF__master__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
+{"prompt_id": "lichess_KHzls__neutral__rank4", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_KHzls__beginner__rank4", "model": "zai-org/GLM-5.4", "label": "other"}
 {"prompt_id": "lichess_KHzls__master__rank4", "model": "zai-org/GLM-5.4", "label": "other"}
 {"prompt_id": "lichess_KHzls__neutral__rank2", "model": "zai-org/GLM-5.4", "label": "invalid"}
@@ -301,7 +302,7 @@
 {"prompt_id": "lichess_lgLsj__master__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_LkQXK__neutral__rank4", "model": "zai-org/GLM-5.4", "label": "other"}
 {"prompt_id": "lichess_LkQXK__beginner__rank4", "model": "zai-org/GLM-5.4", "label": "other"}
-{"prompt_id": "lichess_LkQXK__master__rank4", "model": "zai-org/GLM-5.4", "label": "invalid"}
+{"prompt_id": "lichess_LkQXK__master__rank4", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_LkQXK__neutral__rank2", "model": "zai-org/GLM-5.4", "label": "invalid"}
 {"prompt_id": "lichess_LkQXK__beginner__rank2", "model": "zai-org/GLM-5.4", "label": "invalid"}
 {"prompt_id": "lichess_LkQXK__master__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}

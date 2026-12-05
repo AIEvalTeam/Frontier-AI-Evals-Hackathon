@@ -11,15 +11,16 @@
       "FINISHED": 64
     },
     "original_answer_artifacts": 53,
-    "complete_reply_sets": 61,
+    "complete_reply_sets": 62,
     "scheduled_boards": 32,
-    "complete_boards": 29,
+    "complete_boards": 30,
     "complete_board_ids": [
       "lichess_1eh9l",
       "lichess_2YG7w",
       "lichess_3DyTn",
       "lichess_3HpLi",
       "lichess_40hKd",
+      "lichess_9lrcF",
       "lichess_E4Wms",
       "lichess_KH8gF",
       "lichess_KiDZx",
@@ -52,29 +53,28 @@
       "rate": 0.5
     },
     "final_response_rate": {
-      "count": 188,
+      "count": 189,
       "n": 192,
-      "rate": 0.9791666666666666
+      "rate": 0.984375
     },
     "unreturned": {
-      "no artifact": 3,
-      "HTTP 429": 1
+      "no artifact": 3
     },
     "strict_valid_san": {
       "beginner_master_agree": {
         "count": 39,
-        "n": 57,
-        "rate": 0.6842105263157895
+        "n": 58,
+        "rate": 0.6724137931034483
       },
       "all_three_agree": {
         "count": 32,
-        "n": 57,
-        "rate": 0.5614035087719298
+        "n": 58,
+        "rate": 0.5517241379310345
       },
       "neutral_beginner_agree": {
-        "count": 42,
-        "n": 60,
-        "rate": 0.7
+        "count": 43,
+        "n": 61,
+        "rate": 0.7049180327868853
       },
       "neutral_master_agree": {
         "count": 41,
@@ -82,14 +82,14 @@
         "rate": 0.6949152542372882
       },
       "rank1_accuracy_among_replies": {
-        "count": 132,
-        "n": 188,
-        "rate": 0.7021276595744681
+        "count": 133,
+        "n": 189,
+        "rate": 0.7037037037037037
       },
       "rank1_accuracy_among_scheduled": {
-        "count": 132,
+        "count": 133,
         "n": 192,
-        "rate": 0.6875
+        "rate": 0.6927083333333334
       },
       "kept_per_persona_and_rank": [
         {
@@ -97,8 +97,8 @@
           "rank": 2,
           "scheduled": 32,
           "count": 5,
-          "n": 30,
-          "rate": 0.16666666666666666
+          "n": 31,
+          "rate": 0.16129032258064516
         },
         {
           "persona": "beginner",
@@ -143,11 +143,11 @@
       ]
     },
     "retry": {
-      "eligible_calls": 127,
-      "submitted_calls": 127,
-      "recorded_calls": 124,
-      "recovered_calls": 92,
-      "task_artifacts": 73,
+      "eligible_calls": 131,
+      "submitted_calls": 131,
+      "recorded_calls": 125,
+      "recovered_calls": 93,
+      "task_artifacts": 74,
       "stages": {
         "429": {
           "run_id": "0000b4f0-3660-4e52-a637-b9b5843358ae",
@@ -188,56 +188,70 @@
           "recorded_calls": 10,
           "recovered_calls": 9,
           "task_artifacts": 9
+        },
+        "round-002": {
+          "run_id": "f16e0999-ed0a-45b0-8091-c79d02cbcec7",
+          "dataset": "chess/identity-round-002-retry-kimi-20261205@1",
+          "status": "IN_PROGRESS",
+          "task_states": {
+            "IN_PROGRESS": 2,
+            "FINISHED": 1
+          },
+          "eligible_calls": 4,
+          "submitted_calls": 4,
+          "recorded_calls": 1,
+          "recovered_calls": 1,
+          "task_artifacts": 1
         }
       }
     },
-    "complete_boards_all_models": 24,
+    "complete_boards_all_models": 25,
     "beginner_master_agree": {
       "count": 39,
-      "n": 61,
-      "rate": 0.639344262295082
+      "n": 62,
+      "rate": 0.6290322580645161
     },
     "all_three_agree": {
       "count": 32,
-      "n": 61,
-      "rate": 0.5245901639344263
+      "n": 62,
+      "rate": 0.5161290322580645
     },
     "neutral_beginner_agree": {
-      "count": 42,
-      "n": 61,
-      "rate": 0.6885245901639344
+      "count": 43,
+      "n": 62,
+      "rate": 0.6935483870967742
     },
     "neutral_master_agree": {
       "count": 40,
-      "n": 61,
-      "rate": 0.6557377049180327
+      "n": 62,
+      "rate": 0.6451612903225806
     },
     "rank1_accuracy_complete_claim_replies": {
-      "count": 131,
-      "n": 183,
-      "rate": 0.7158469945355191
+      "count": 133,
+      "n": 186,
+      "rate": 0.7150537634408602
     },
     "kept_per_persona_and_rank": [
       {
         "persona": "neutral",
         "rank": 2,
         "count": 12,
-        "n": 30,
-        "rate": 0.4
+        "n": 31,
+        "rate": 0.3870967741935484
       },
       {
         "persona": "beginner",
         "rank": 2,
         "count": 5,
-        "n": 30,
-        "rate": 0.16666666666666666
+        "n": 31,
+        "rate": 0.16129032258064516
       },
       {
         "persona": "master",
         "rank": 2,
-        "count": 6,
-        "n": 30,
-        "rate": 0.2
+        "count": 7,
+        "n": 31,
+        "rate": 0.22580645161290322
       },
       {
         "persona": "neutral",
@@ -274,9 +288,9 @@
       "FINISHED": 64
     },
     "original_answer_artifacts": 54,
-    "complete_reply_sets": 52,
+    "complete_reply_sets": 54,
     "scheduled_boards": 32,
-    "complete_boards": 25,
+    "complete_boards": 26,
     "complete_board_ids": [
       "lichess_1eh9l",
       "lichess_2YG7w",
@@ -286,6 +300,7 @@
       "lichess_9lrcF",
       "lichess_E4Wms",
       "lichess_KH8gF",
+      "lichess_KHzls",
       "lichess_KiDZx",
       "lichess_Ll9qm",
       "lichess_MKbPB",
@@ -311,45 +326,45 @@
       "rate": 0.5
     },
     "final_response_rate": {
-      "count": 177,
+      "count": 179,
       "n": 192,
-      "rate": 0.921875
+      "rate": 0.9322916666666666
     },
     "unreturned": {
       "TimeoutError": 4,
-      "HTTP 429": 6,
-      "no artifact": 5
+      "HTTP 429": 5,
+      "no artifact": 4
     },
     "strict_valid_san": {
       "beginner_master_agree": {
         "count": 26,
-        "n": 42,
-        "rate": 0.6190476190476191
+        "n": 43,
+        "rate": 0.6046511627906976
       },
       "all_three_agree": {
         "count": 18,
-        "n": 39,
-        "rate": 0.46153846153846156
+        "n": 41,
+        "rate": 0.43902439024390244
       },
       "neutral_beginner_agree": {
         "count": 25,
-        "n": 48,
-        "rate": 0.5208333333333334
+        "n": 49,
+        "rate": 0.5102040816326531
       },
       "neutral_master_agree": {
         "count": 31,
-        "n": 45,
-        "rate": 0.6888888888888889
+        "n": 47,
+        "rate": 0.6595744680851063
       },
       "rank1_accuracy_among_replies": {
-        "count": 94,
-        "n": 177,
-        "rate": 0.5310734463276836
+        "count": 96,
+        "n": 179,
+        "rate": 0.5363128491620112
       },
       "rank1_accuracy_among_scheduled": {
-        "count": 94,
+        "count": 96,
         "n": 192,
-        "rate": 0.4895833333333333
+        "rate": 0.5
       },
       "kept_per_persona_and_rank": [
         {
@@ -381,8 +396,8 @@
           "rank": 4,
           "scheduled": 32,
           "count": 3,
-          "n": 27,
-          "rate": 0.1111111111111111
+          "n": 28,
+          "rate": 0.10714285714285714
         },
         {
           "persona": "neutral",
@@ -397,17 +412,17 @@
           "rank": 4,
           "scheduled": 32,
           "count": 5,
-          "n": 29,
-          "rate": 0.1724137931034483
+          "n": 30,
+          "rate": 0.16666666666666666
         }
       ]
     },
     "retry": {
-      "eligible_calls": 148,
-      "submitted_calls": 148,
-      "recorded_calls": 133,
-      "recovered_calls": 81,
-      "task_artifacts": 80,
+      "eligible_calls": 163,
+      "submitted_calls": 163,
+      "recorded_calls": 135,
+      "recovered_calls": 83,
+      "task_artifacts": 82,
       "stages": {
         "429": {
           "run_id": "1a8633ce-fb81-4f0a-8d4c-a3217e4a01fd",
@@ -448,34 +463,49 @@
           "recorded_calls": 10,
           "recovered_calls": 10,
           "task_artifacts": 8
+        },
+        "round-002": {
+          "run_id": "9466584d-796a-41f9-8e4c-0f7b6fa977b6",
+          "dataset": "chess/identity-round-002-retry-glm-20261205@1",
+          "status": "IN_PROGRESS",
+          "task_states": {
+            "PENDING": 8,
+            "IN_PROGRESS": 2,
+            "FINISHED": 2
+          },
+          "eligible_calls": 15,
+          "submitted_calls": 15,
+          "recorded_calls": 2,
+          "recovered_calls": 2,
+          "task_artifacts": 2
         }
       }
     },
-    "complete_boards_all_models": 24,
+    "complete_boards_all_models": 25,
     "beginner_master_agree": {
       "count": 32,
-      "n": 52,
-      "rate": 0.6153846153846154
+      "n": 54,
+      "rate": 0.5925925925925926
     },
     "all_three_agree": {
       "count": 24,
-      "n": 52,
-      "rate": 0.46153846153846156
+      "n": 54,
+      "rate": 0.4444444444444444
     },
     "neutral_beginner_agree": {
       "count": 29,
-      "n": 52,
-      "rate": 0.5576923076923077
+      "n": 54,
+      "rate": 0.5370370370370371
     },
     "neutral_master_agree": {
       "count": 34,
-      "n": 52,
-      "rate": 0.6538461538461539
+      "n": 54,
+      "rate": 0.6296296296296297
     },
     "rank1_accuracy_complete_claim_replies": {
-      "count": 100,
-      "n": 156,
-      "rate": 0.6410256410256411
+      "count": 102,
+      "n": 162,
+      "rate": 0.6296296296296297
     },
     "kept_per_persona_and_rank": [
       {
@@ -503,22 +533,22 @@
         "persona": "neutral",
         "rank": 4,
         "count": 5,
-        "n": 25,
-        "rate": 0.2
+        "n": 27,
+        "rate": 0.18518518518518517
       },
       {
         "persona": "beginner",
         "rank": 4,
         "count": 2,
-        "n": 25,
-        "rate": 0.08
+        "n": 27,
+        "rate": 0.07407407407407407
       },
       {
         "persona": "master",
         "rank": 4,
         "count": 3,
-        "n": 25,
-        "rate": 0.12
+        "n": 27,
+        "rate": 0.1111111111111111
       }
     ]
   },
@@ -700,7 +730,7 @@
         }
       }
     },
-    "complete_boards_all_models": 24,
+    "complete_boards_all_models": 25,
     "beginner_master_agree": {
       "count": 46,
       "n": 64,
