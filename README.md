@@ -147,6 +147,7 @@ with `python3 -m http.server -d web`; deploy on Vercel with Root Directory
 
 ```bash
 python web/scripts/build_data.py --results path/to/responses.jsonl
+python web/scripts/build_data.py --results-dir results/headline  # graded run (labels.jsonl)
 ```
 
 ## Layout
