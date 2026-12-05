@@ -6,3 +6,4 @@ secrets/
 .venv/
 __pycache__/
 run-output/
+.DS_Store
