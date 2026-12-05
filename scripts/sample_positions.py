@@ -216,6 +216,13 @@ class BandSampler:
         return sorted((key, fen, pos) for fen, (key, pos) in self._by_fen.items())
 
 
+def check_bands_disjoint(bands: Sequence[Band]) -> None:
+    ordered = sorted(bands, key=lambda b: b.low)
+    for prev, cur in zip(ordered, ordered[1:]):
+        if cur.low <= prev.high:
+            raise ValueError(f"rating bands {prev.label} and {cur.label} overlap")
+
+
 def split_counts(total: int, num_bands: int) -> list[int]:
     base, extra = divmod(total, num_bands)
     return [base + (1 if i < extra else 0) for i in range(num_bands)]
@@ -231,6 +238,7 @@ def sample_positions(
     """Sample ``num_positions`` positions split evenly across ``bands``."""
     if num_positions < 0:
         raise ValueError("num_positions must be non-negative")
+    check_bands_disjoint(bands)
     targets = split_counts(num_positions, len(bands))
     # A small buffer absorbs positions that later turn out to be duplicates of
     # positions already chosen for another band.
@@ -348,6 +356,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     bands = args.bands or [Band(*b) for b in DEFAULT_BANDS]
+    try:
+        check_bands_disjoint(bands)
+    except ValueError as exc:
+        build_arg_parser().error(str(exc))
     positions = sample_positions(
         iter_rows(args.source),
         num_positions=args.num_positions,

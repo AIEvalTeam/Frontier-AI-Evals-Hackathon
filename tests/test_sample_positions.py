@@ -205,3 +205,10 @@ def test_invalid_row_does_not_suppress_valid_copy_of_same_puzzle():
     positions = sp.sample_positions([invalid, valid], num_positions=1, seed=0,
                                     bands=[sp.Band(800, 1200)])
     assert [p.position_id for p in positions] == ["lichess_dup"]
+
+
+def test_overlapping_bands_are_rejected():
+    with pytest.raises(ValueError, match="overlap"):
+        sp.sample_positions([], num_positions=2, bands=[sp.Band(800, 2000), sp.Band(1400, 1800)])
+    with pytest.raises(SystemExit):
+        sp.main(["--band", "800-1200", "--band", "1200-1600", "--source", "unused.csv"])
