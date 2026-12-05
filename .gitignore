@@ -1,11 +1,15 @@
 # Local run outputs (scripts/local_e2e.sh)
 runs/
+run-output/
 # Secrets: never commit these
 .env
 .env.*
 !.env.example
 *.key
 modal.json
+.modal.toml
+credentials.json
+secrets/
 # Python
 __pycache__/
 *.pyc
