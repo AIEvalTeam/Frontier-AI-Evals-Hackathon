@@ -1,0 +1,33 @@
+# Tells Valkyrie how to install and run this agent on one task.
+# Reference: https://docs.valkyrie.vals.ai/agents/agent-contract
+name: chess-agent
+
+# The agent uses only the Python standard library, and the task image already has python3.
+install_cmd: python3 --version
+
+# Runs from the task's working directory (/app).
+run_cmd: >-
+  python3 /bundle/chess-agent/agent.py "{problem_statement_path}" /app/answer.txt
+  --model "{model}" --base-url "{base_url}"
+  || { echo "AgentError: chess-agent failed" > "$VALKYRIE_ERROR_PATH"; exit 1; }
+
+# Saved with the run's results so you can read the model's full response.
+output_artifacts:
+  - {path: answer.txt, source: /app/answer.txt, required: false}
+
+# Environment variable <- Valkyrie organization secret name. The key itself never enters git.
+secrets:
+  MODEL_API_KEY: modal-model-key
+
+defaults:
+  model:
+    type: str
+    required: false
+    default: moonshotai/Kimi-K3.1-Pro
+
+kwargs:
+  base_url:
+    type: str
+    required: false
+    default: https://cornell-hackathon-6769--ep-kimi-k3-1-pro-server.us-west.modal.direct/v1
+    description: OpenAI-compatible base URL (ends in /v1).
