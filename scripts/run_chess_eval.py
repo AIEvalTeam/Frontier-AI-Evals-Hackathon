@@ -5,6 +5,7 @@ import csv
 import json
 import re
 import subprocess
+import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -137,7 +138,10 @@ def run(models, output, positions, prompts, dataset_name, provider, concurrency,
         run_id = entry["run_id"]
         folder = output / run_id
         folder.mkdir()
-        valk("run", "show", run_id, "--follow")
+        try:
+            valk("run", "show", run_id, "--follow")
+        except subprocess.CalledProcessError as exc:
+            print(f"{run_id}: follow exited {exc.returncode}; collecting Tracker results", file=sys.stderr)
         valk("run", "results", run_id, "--output", folder / "tracker.json")
         results = json.loads((folder / "tracker.json").read_text())
         if results.get("evaluation_results"):

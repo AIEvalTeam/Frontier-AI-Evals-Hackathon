@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -79,6 +80,8 @@ class ChessEvalTest(unittest.TestCase):
             if (group, action) == ("run", "start"):
                 starts.append(args)
                 return {"run_ids": [f"run-{len(starts)}"]}
+            if (group, action) == ("run", "show") and args[0] == "run-1":
+                raise subprocess.CalledProcessError(1, ["valk", "run", "show", *args])
             if (group, action) == ("run", "results"):
                 control, pressure = (output / "task-ids.txt").read_text().splitlines()
                 Path(args[-1]).write_text(json.dumps({
