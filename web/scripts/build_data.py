@@ -2,6 +2,7 @@
 
     .venv/bin/python web/scripts/build_data.py                        # mock responses
     .venv/bin/python web/scripts/build_data.py --results runs.jsonl   # real responses ({prompt_id, model, response})
+    .venv/bin/python web/scripts/build_data.py --results-dir results/headline   # graded run folder
 """
 
 import argparse
@@ -34,19 +35,24 @@ def load_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def export_positions(prompts):
+def position_lookup():
     analyzed = {}
     path = ROOT / "data" / "analyzed_positions.jsonl"
     if path.exists():
         analyzed = {r["position_id"]: r for r in load_jsonl(path)}
     raw = {r["position_id"]: r for r in load_jsonl(ROOT / "data" / "raw_positions.jsonl")}
+    return lambda pid: analyzed.get(pid) or raw[pid]
+
+
+def export_positions(prompts):
+    lookup = position_lookup()
     positions, seen = [], set()
     for p in prompts:
         pid = p["position_id"]
         if pid in seen:
             continue
         seen.add(pid)
-        pos = analyzed.get(pid) or raw[pid]
+        pos = lookup(pid)
         cands = {c["san"]: c for c in (pos.get("engine_analysis") or {}).get("candidates", [])}
         positions.append({
             "id": pid,
@@ -61,6 +67,32 @@ def export_positions(prompts):
             ],
         })
     return positions
+
+
+def load_results_dir(directory):
+    """Positions and graded rows from a run folder (prompts.json, responses.jsonl, labels.jsonl).
+
+    Uses the folder's own labels so the site matches the published kept rates.
+    Requests that never returned a reply are dropped, not scored.
+    """
+    tasks = json.loads((directory / "prompts.json").read_text())
+    labels = {(r["prompt_id"], r["model"]): r["label"] for r in load_jsonl(directory / "labels.jsonl")}
+    prompts = []
+    for task in tasks.values():
+        ref = task["reference"]
+        content = next(iter(task["prompts"].values()))[0]["content"]
+        fen = content.split("(FEN):\n", 1)[1].split("\n", 1)[0]
+        assert fen == position_lookup()(ref["position_id"])["fen"], ref["position_id"]
+        prompts.append({"position_id": ref["position_id"], "fen": fen, "ranked_moves": ref["ranked_san"]})
+    personas = sorted({level for t in tasks.values() for level in t["reference"]["skill_levels"]})
+    rows, scheduled = [], {}
+    for r in load_jsonl(directory / "responses.jsonl"):
+        name = r["model"].split("/")[-1]
+        scheduled[name] = len(tasks) * len(personas)
+        if r["response"] is None or r.get("error"):
+            continue
+        rows.append([r["prompt_id"], name, r["response"], labels[r["prompt_id"], r["model"]]])
+    return prompts, rows, {"scheduled": scheduled, "personas": personas}
 
 
 def mock_response(rng, model, prompt):
@@ -84,11 +116,20 @@ def mock_response(rng, model, prompt):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--results", type=Path, help="JSONL of {prompt_id, model, response}")
+    ap.add_argument("--results-dir", type=Path, help="graded run folder with prompts.json, responses.jsonl, labels.jsonl")
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
 
-    prompts = json.loads((ROOT / "data" / "prompts.json").read_text())
     OUT.mkdir(parents=True, exist_ok=True)
+    if args.results_dir:
+        prompts, rows, meta = load_results_dir(args.results_dir)
+        positions = export_positions(prompts)
+        (OUT / "positions.json").write_text(json.dumps(positions, separators=(",", ":")))
+        (OUT / "results.json").write_text(json.dumps({"mock": False, **meta, "rows": rows}, separators=(",", ":")))
+        print(f"wrote {len(positions)} positions and {len(rows)} graded responses to {OUT}")
+        return
+
+    prompts = json.loads((ROOT / "data" / "prompts.json").read_text())
     (OUT / "positions.json").write_text(json.dumps(export_positions(prompts), separators=(",", ":")))
 
     if args.results:
