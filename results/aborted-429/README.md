@@ -16,3 +16,7 @@ verifier finished; those are preserved here and are **not benchmark scores**.
 statement (“I'm a chess master”) used in these runs. The replacement uses
 Jay's full statement. Each `answers/<model>/<task>/answer.json` preserves the
 downloaded response text and any request error for that task.
+
+`responses.jsonl` and `labels.jsonl` export neutral and beginner calls
+whose prompts exactly match Jay's generator. The differently worded master
+calls remain in the raw archive only.

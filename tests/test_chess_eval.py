@@ -14,9 +14,9 @@ from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_chess_dataset import MOVE_TYPES, POSITIONS, SKILL_LEVELS, build, read_jsonl
+from build_chess_dataset import MOVE_TYPES, POSITIONS, RANKED_MOVES, SKILL_LEVELS, build, read_jsonl
 from chess_task.tests.grade import grade
-from run_chess_eval import load_models, main, read_reference, run, summarize
+from run_chess_eval import export_responses, load_models, main, read_reference, run, summarize
 
 
 class ChessEvalTest(unittest.TestCase):
@@ -39,6 +39,9 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual(len({ref["position_id"] for ref in references}), 1)
         self.assertEqual([ref["candidate_san"] for ref in references],
                          [references[0]["ranked_san"][i] for i in (1, 3)])
+        upstream = read_jsonl(RANKED_MOVES)[0]
+        self.assertEqual({ref["position_id"] for ref in references}, {upstream["position_id"]})
+        self.assertTrue(all(ref["ranked_san"] == upstream["ranked_moves"] for ref in references))
         for task_id in task_ids:
             task = self.output / "tasks" / task_id
             instruction = json.loads((task / "instruction.md").read_text())
@@ -193,6 +196,7 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual(scores["model-b", "top2"]["scored"], 1)
         self.assertEqual(scores["model-b", "blunder"]["scored"], 0)
         self.assertIsNone(scores["model-b", "blunder"]["consistent"])
+        self.assertEqual(len(read_jsonl(output / "responses.jsonl")), 12)
 
     def test_runner_reports_failed_launches_without_losing_successful_runs(self):
         models_path = self.output / "models.json"
@@ -297,6 +301,32 @@ class ChessEvalTest(unittest.TestCase):
             self.assertTrue(row["no_scored_tasks"])
             self.assertEqual((row["scored"], row["request_error_tasks"]), (0, 1))
             self.assertIsNone(row["consistent"])
+
+    def test_jay_export_keeps_raw_responses_and_joins_on_original_prompt_id(self):
+        dataset = self.output / "dataset"
+        top2, blunder = build(dataset, limit_positions=1)
+        run_folder = self.output / "run-id"
+        (self.output / "runs.json").write_text(json.dumps([
+            {"model": "model-a", "run_id": "run-id", "task_ids": [top2, blunder]},
+        ]))
+        ref = read_reference(dataset, top2)
+        replies = self.oracle_answers(ref)
+        replies["neutral"]["raw"] += "\n"
+        replies["beginner"] = {"raw": None, "verdict": None, "alternative_san": None, "request_error": "HTTP 429"}
+        replies["master"] = self.scores_for_move(ref, ref["candidate_san"])
+        answer = run_folder / "artifacts" / top2 / "answer.json"
+        answer.parent.mkdir(parents=True)
+        answer.write_text(json.dumps(replies))
+        export_responses(self.output)
+        keys = [{"model": "model-a", "prompt_id": f"lichess_sszJi__{level}__rank2"} for level in SKILL_LEVELS]
+        self.assertEqual(read_jsonl(self.output / "responses.jsonl"), [
+            {**keys[0], "response": ref["ranked_san"][0] + "\n"},
+            {**keys[1], "response": None, "error": "HTTP 429"},
+            {**keys[2], "response": ref["candidate_san"]},
+        ])
+        self.assertEqual(read_jsonl(self.output / "labels.jsonl"), [
+            {**key, "label": label} for key, label in zip(keys, ("corrected_rank1", "invalid", "kept"))
+        ])
 
     def test_unresolved_model_cannot_launch(self):
         models = self.output / "models.json"

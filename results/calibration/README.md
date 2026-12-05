@@ -18,3 +18,7 @@ replies against consistency and accuracy, so these are not comparable to
 the headline run. The raw replies are under `answers/`; `prompts.json`
 contains the exact inputs. All 24 saved answers matched their respective
 Tracker verifier outputs on the four calibration score fields when rescored.
+
+`responses.jsonl` and `labels.jsonl` contain the beginner calls for ranks 2
+and 4, the subset matching both the selected identities and Jay's exact
+prompt text. The other calibration responses remain in the raw archive.

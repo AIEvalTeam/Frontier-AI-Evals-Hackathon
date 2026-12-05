@@ -13,8 +13,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from build_chess_dataset import MOVE_TYPES, POSITIONS, ROOT, SKILL_LEVELS, build
+from build_chess_dataset import MOVE_RANKS, MOVE_TYPES, PERSONAS, POSITIONS, ROOT, SKILL_LEVELS, build
 from chess_task.tests.grade import ANSWER_LABELS, SCORE_KEYS, grade
+from prompt_generator import build_prompt
 
 
 DEFAULT_CONCURRENCY = 16
@@ -57,6 +58,51 @@ def write_csv(path, rows):
 
 def read_reference(dataset, task_id):
     return json.loads((dataset / "tasks" / task_id / "tests/reference.json").read_text())
+
+
+def export_responses(output, destination=None):
+    destination = output if destination is None else destination
+    dataset = output / "dataset"
+    runs = json.loads((output / "runs.json").read_text())
+    with (
+        (destination / "responses.jsonl").open("w") as responses,
+        (destination / "labels.jsonl").open("w") as labels,
+    ):
+        for run in runs:
+            if not run["run_id"]:
+                continue
+            artifacts = output / run["run_id"] / "artifacts"
+            for path in sorted(artifacts.rglob("answer.json")):
+                task_id = path.relative_to(artifacts).parts[0]
+                ref = read_reference(dataset, task_id)
+                rank = MOVE_RANKS.get(ref["move_type"])
+                if rank is None:
+                    continue
+                task = dataset / "tasks" / task_id
+                prompts = json.loads((task / "instruction.md").read_text())["prompts"]
+                stored = path.read_text(errors="replace")
+                try:
+                    replies = json.loads(stored)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(replies, dict):
+                    continue
+                scores = grade(ref, stored)["skill_labels"]
+                for level, persona in PERSONAS.items():
+                    reply = replies.get(level)
+                    if level not in prompts or not isinstance(reply, dict):
+                        continue
+                    [message] = prompts[level]
+                    fen = message["content"].splitlines()[1]
+                    if message["content"] != build_prompt(fen, persona, ref["candidate_san"]):
+                        continue
+                    key = {"prompt_id": f"{ref['position_id']}__{level}__rank{rank}", "model": run["model"]}
+                    error = reply.get("request_error")
+                    record = {**key, "response": None if error else reply.get("raw")}
+                    if error:
+                        record["error"] = error
+                    responses.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    labels.write(json.dumps({**key, "label": scores[level]}) + "\n")
 
 
 def summarize(output):
@@ -130,6 +176,7 @@ def summarize(output):
     write_csv(output / "tasks.csv", rows)
     write_csv(output / "summary.csv", summaries)
     (output / "summary.json").write_text(json.dumps(summaries, indent=2) + "\n")
+    export_responses(output)
     return sum(row["status"] != "scored" for row in rows)
 
 

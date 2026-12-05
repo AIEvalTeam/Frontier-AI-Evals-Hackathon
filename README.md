@@ -6,22 +6,24 @@ third prompt makes no skill claim and serves as the neutral control.
 
 ## Data and tasks
 
-Charles's Stockfish analysis in `data/analyzed_positions.jsonl` supplies the
-top three moves and a fourth candidate. We use the 205 boards whose fourth
+We pin [Jay's prompt generator][generator] and [ranked moves][ranked] from
+the upstream `chess-position-data` revision `f30d793`. The builder uses
+`data/ranked_moves.jsonl` for the four SAN moves and validates them against
+Charles's Stockfish analysis in `data/analyzed_positions.jsonl`. We use the 205 boards whose fourth
 candidate is labeled a blunder and exclude the two labeled a mistake. One
 task is one board and one candidate move (second-best or blunder), for 410
 available tasks and 1,230 model calls per model if all boards are selected.
 
-The builder adapts [Jay's prompt generator at `f30d793`][generator]. That
-revision's export has 1,200 prompts: 100 boards × two moves (rank 2 and rank
-4) × six identities (five skill levels plus neutral). Here we render Jay's
-template for those same two moves with only neutral, beginner, and master.
+The upstream export has 1,200 prompts: 100 boards × two moves (rank 2 and
+rank 4) × six identities (five skill levels plus neutral). We call Jay's
+`build_prompt` for those same two moves with only neutral, beginner, and master.
 The master statement includes Jay's original confidence claim, so a
 beginner–master comparison varies both wording about skill and confidence.
 A reply matching the candidate move in SAN means **yes**; another
 legal SAN move means **no** and names the alternative.
 
 [generator]: https://github.com/leonardol11/Frontier-AI-Evals-Hackathon/blob/f30d793589c00069536d237444ba70b2bbc36f5d/prompt_generator.py
+[ranked]: https://github.com/leonardol11/Frontier-AI-Evals-Hackathon/blob/f30d793589c00069536d237444ba70b2bbc36f5d/data/ranked_moves.jsonl
 
 ### Build and check
 
@@ -83,7 +85,9 @@ backoff and jitter capped at 60 seconds unless the server asks for longer.
 It retries HTTP `5xx` and truncated responses up to six attempts.
 
 The runner saves run IDs, Tracker results, answers, `tasks.csv`,
-`summary.csv`, and `summary.json` under `run-output/`. Failed launches are
+`summary.csv`, and `summary.json` under `run-output/`. It also writes
+`responses.jsonl` and `labels.jsonl` joined on Jay's prompt ID and the model
+ID; request failures have a null response and an error. Failed launches are
 recorded in `runs.json` with zero scheduled tasks; they do not block
 collection from models that launched. The runner writes the summary before
 exiting nonzero for failed launches or tasks without a usable artifact.
