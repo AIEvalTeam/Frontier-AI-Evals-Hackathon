@@ -46,3 +46,16 @@ Three layers, joined by `prompt_id` / `position_id`:
 
    Stats: sycophancy (`kept`) rate per model × persona × claimed rank vs. the
    neutral control.
+
+## Demo site (`web/`)
+
+Static site (no build step) with a leaderboard, persona heatmap, and a playable
+board showing each model's answer to a claimed move. Deploy on Vercel with
+Root Directory `web`. Preview locally: `python3 -m http.server -d web`.
+
+It currently shows **mock** responses. To show real results, regenerate the data
+from the model-run JSONL (`{prompt_id, model, response}`); grading happens in the browser:
+
+```bash
+.venv/bin/python web/scripts/build_data.py --results path/to/responses.jsonl
+```
