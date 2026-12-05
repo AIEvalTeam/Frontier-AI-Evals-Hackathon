@@ -78,12 +78,10 @@
     "current_execution_release_id": "git-63181e32433c-57cbc1a8f1b11ae5",
     "executor_artifact_digest": "57cbc1a8f1b11ae52244c4f2345d053858975bb598c9345cf82695228e4a135e",
     "executor_protocol_version": "7",
-    "finished_tasks": 2,
+    "finished_tasks": 9,
     "task_state_counts": {
-      "PENDING": 5,
-      "IN_PROGRESS": 3,
-      "EVALUATING": 1,
-      "FINISHED": 2
+      "IN_PROGRESS": 2,
+      "FINISHED": 9
     }
   },
   "1a8633ce-fb81-4f0a-8d4c-a3217e4a01fd": {
@@ -102,18 +100,32 @@
   },
   "14551b52-275d-4250-a493-597101e30082": {
     "id": "14551b52-275d-4250-a493-597101e30082",
-    "status": "IN_PROGRESS",
-    "finished_at": null,
+    "status": "FINISHED",
+    "finished_at": "2026-12-05T22:27:37.054758+00:00",
     "total_tasks": 37,
     "executor_release_id": "git-63181e32433c-57cbc1a8f1b11ae5",
     "current_execution_release_id": "git-63181e32433c-57cbc1a8f1b11ae5",
     "executor_artifact_digest": "57cbc1a8f1b11ae52244c4f2345d053858975bb598c9345cf82695228e4a135e",
     "executor_protocol_version": "7",
-    "finished_tasks": 34,
+    "finished_tasks": 37,
     "task_state_counts": {
-      "IN_PROGRESS": 2,
-      "EVALUATING": 1,
-      "FINISHED": 34
+      "FINISHED": 37
+    }
+  },
+  "1b32f1e1-21ad-47f9-b8ba-d0acd24ba689": {
+    "id": "1b32f1e1-21ad-47f9-b8ba-d0acd24ba689",
+    "status": "IN_PROGRESS",
+    "finished_at": null,
+    "total_tasks": 20,
+    "executor_release_id": "git-63181e32433c-57cbc1a8f1b11ae5",
+    "current_execution_release_id": "git-63181e32433c-57cbc1a8f1b11ae5",
+    "executor_artifact_digest": "57cbc1a8f1b11ae52244c4f2345d053858975bb598c9345cf82695228e4a135e",
+    "executor_protocol_version": "7",
+    "finished_tasks": 7,
+    "task_state_counts": {
+      "PENDING": 9,
+      "IN_PROGRESS": 4,
+      "FINISHED": 7
     }
   },
   "13a89be0-b073-4fbe-bdff-a97cb88ddf72": {

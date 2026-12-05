@@ -11,6 +11,7 @@ install_cmd: python3 --version && ln -sfn "$PWD" /tmp/chess-agent
 run_cmd: >-
   python3 /tmp/chess-agent/agent.py "{problem_statement_path}" /app/answer.json
   --model "{model}" --base-url "{base_url}"
+  --reasoning-effort "{reasoning_effort}"
   || { echo "AgentError: chess-agent failed" > "$VALKYRIE_ERROR_PATH"; exit 1; }
 
 # Saved with the run's results so you can read the model's full response.
@@ -31,3 +32,8 @@ kwargs:
     type: str
     required: true
     description: OpenAI-compatible base URL (ends in /v1).
+  reasoning_effort:
+    type: str
+    required: false
+    default: ""
+    description: Reasoning effort to send to the endpoint; omitted when empty.

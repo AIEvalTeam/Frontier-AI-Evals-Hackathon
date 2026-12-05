@@ -165,6 +165,12 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual(replies["neutral"]["alternative_san"], raw["neutral"])
         self.assertIsNone(replies["master"]["verdict"])
 
+        requests.clear()
+        with patch.object(agent, "get_reply", side_effect=fake_reply):
+            agent.answer_prompts(task, "example", "https://example.test/v1", "fake", reasoning_effort="low")
+        self.assertCountEqual(requests, [{"model": "example", "messages": messages, "reasoning_effort": "low"}
+                                         for messages in task["prompts"].values()])
+
     def test_runner_uses_same_tasks_and_preserves_errors_in_summary(self):
         for concurrency in (None, 1):
             with self.subTest(concurrency=concurrency):

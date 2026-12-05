@@ -46,6 +46,10 @@ def load_models(path):
         ):
             raise ValueError("Use unique model names and credential-free HTTPS base URLs ending in /v1")
         names.add(model)
+        if "reasoning_effort" in entry and not re.fullmatch(
+            r"[A-Za-z0-9_-]+", entry["reasoning_effort"] or ""
+        ):
+            raise ValueError("Reasoning effort must be an alphanumeric setting")
     return models
 
 
@@ -194,9 +198,10 @@ def run(models, output, positions, dataset_name, provider, concurrency, limit_po
     concurrency = min(len(task_ids), DEFAULT_CONCURRENCY) if concurrency is None else concurrency
 
     def start(model):
+        effort_args = ["-k", "reasoning_effort", model["reasoning_effort"]] if "reasoning_effort" in model else []
         launch = valk(
             "run", "start", "--agent", agent, "--dataset", f"{dataset_name}@{revision}",
-            "--model", model["model"], "-k", "base_url", model["base_url"],
+            "--model", model["model"], "-k", "base_url", model["base_url"], *effort_args,
             "--provider", provider, "--concurrency", concurrency, "--task-ids", f"@{ids_file}",
             "-s", "OPENAI_API_KEY", model.get("secret", "modal-model-key"), json_output=True,
         )
@@ -212,6 +217,8 @@ def run(models, output, positions, dataset_name, provider, concurrency, limit_po
             model = models[index]
             entry = {"model": model["model"], "run_id": None, "dataset": f"{dataset_name}@{revision}",
                      "agent": agent, "base_url": model["base_url"], "task_ids": task_ids}
+            if "reasoning_effort" in model:
+                entry["reasoning_effort"] = model["reasoning_effort"]
             try:
                 entry["run_id"] = launch.result()
             except Exception as exc:

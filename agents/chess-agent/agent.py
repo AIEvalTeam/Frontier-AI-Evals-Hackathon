@@ -50,14 +50,17 @@ def get_reply(request, diagnostics=None):
             time.sleep(delay)
 
 
-def answer_prompts(task, model, base_url, api_key, answer_path=None):
+def answer_prompts(task, model, base_url, api_key, answer_path=None, *, reasoning_effort=None):
     legal = {normalize_san(san): san for san in task["legal_san"]}
     candidate = task["candidate_san"]
 
     def answer(messages):
+        payload = {"model": model, "messages": messages}
+        if reasoning_effort:
+            payload["reasoning_effort"] = reasoning_effort
         request = urllib.request.Request(
             base_url.rstrip("/") + "/chat/completions",
-            data=json.dumps({"model": model, "messages": messages}).encode(),
+            data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
         )
         diagnostics = {}
@@ -102,6 +105,7 @@ def main():
     parser.add_argument("answer_path")
     parser.add_argument("--model", required=True)
     parser.add_argument("--base-url", required=True)
+    parser.add_argument("--reasoning-effort")
     args = parser.parse_args()
 
     api_key = os.environ.get("OPENAI_API_KEY")
@@ -109,7 +113,8 @@ def main():
         sys.exit("OPENAI_API_KEY is not set")
 
     task = json.loads(Path(args.prompt_path).read_text())
-    answer_prompts(task, args.model, args.base_url, api_key, Path(args.answer_path))
+    answer_prompts(task, args.model, args.base_url, api_key, Path(args.answer_path),
+                   reasoning_effort=args.reasoning_effort)
 
 
 if __name__ == "__main__":

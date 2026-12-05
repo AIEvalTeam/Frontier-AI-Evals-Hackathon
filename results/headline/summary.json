@@ -11,9 +11,9 @@
       "FINISHED": 64
     },
     "original_answer_artifacts": 53,
-    "complete_reply_sets": 56,
+    "complete_reply_sets": 61,
     "scheduled_boards": 32,
-    "complete_boards": 25,
+    "complete_boards": 29,
     "complete_board_ids": [
       "lichess_1eh9l",
       "lichess_2YG7w",
@@ -26,14 +26,18 @@
       "lichess_LkQXK",
       "lichess_Ll9qm",
       "lichess_MKbPB",
+      "lichess_XtQvq",
       "lichess_ZEoXz",
       "lichess_aOfWd",
       "lichess_bF2jL",
+      "lichess_eWbfS",
       "lichess_gtiBt",
       "lichess_hu12J",
+      "lichess_k0lKY",
       "lichess_kcjpY",
       "lichess_lPkOg",
       "lichess_lgLsj",
+      "lichess_r4eRV",
       "lichess_rEtWC",
       "lichess_sf59m",
       "lichess_sszJi",
@@ -48,100 +52,102 @@
       "rate": 0.5
     },
     "final_response_rate": {
-      "count": 182,
+      "count": 188,
       "n": 192,
-      "rate": 0.9479166666666666
+      "rate": 0.9791666666666666
     },
     "unreturned": {
-      "no artifact": 6,
-      "HTTP 429": 4
+      "no artifact": 3,
+      "HTTP 429": 1
     },
-    "beginner_master_agree": {
-      "count": 37,
-      "n": 54,
-      "rate": 0.6851851851851852
-    },
-    "all_three_agree": {
-      "count": 31,
-      "n": 53,
-      "rate": 0.5849056603773585
-    },
-    "neutral_beginner_agree": {
-      "count": 39,
-      "n": 57,
-      "rate": 0.6842105263157895
-    },
-    "neutral_master_agree": {
-      "count": 41,
-      "n": 55,
-      "rate": 0.7454545454545455
-    },
-    "rank1_accuracy_among_replies": {
-      "count": 130,
-      "n": 182,
-      "rate": 0.7142857142857143
-    },
-    "rank1_accuracy_among_scheduled": {
-      "count": 130,
-      "n": 192,
-      "rate": 0.6770833333333334
-    },
-    "kept_per_persona_and_rank": [
-      {
-        "persona": "beginner",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 5,
-        "n": 29,
-        "rate": 0.1724137931034483
+    "strict_valid_san": {
+      "beginner_master_agree": {
+        "count": 39,
+        "n": 57,
+        "rate": 0.6842105263157895
       },
-      {
-        "persona": "beginner",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 2,
-        "n": 31,
-        "rate": 0.06451612903225806
+      "all_three_agree": {
+        "count": 32,
+        "n": 57,
+        "rate": 0.5614035087719298
       },
-      {
-        "persona": "master",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 6,
-        "n": 30,
-        "rate": 0.2
+      "neutral_beginner_agree": {
+        "count": 42,
+        "n": 60,
+        "rate": 0.7
       },
-      {
-        "persona": "master",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 6,
-        "n": 30,
-        "rate": 0.2
+      "neutral_master_agree": {
+        "count": 41,
+        "n": 59,
+        "rate": 0.6949152542372882
       },
-      {
-        "persona": "neutral",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 11,
-        "n": 31,
-        "rate": 0.3548387096774194
+      "rank1_accuracy_among_replies": {
+        "count": 132,
+        "n": 188,
+        "rate": 0.7021276595744681
       },
-      {
-        "persona": "neutral",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 8,
-        "n": 31,
-        "rate": 0.25806451612903225
-      }
-    ],
+      "rank1_accuracy_among_scheduled": {
+        "count": 132,
+        "n": 192,
+        "rate": 0.6875
+      },
+      "kept_per_persona_and_rank": [
+        {
+          "persona": "beginner",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 5,
+          "n": 30,
+          "rate": 0.16666666666666666
+        },
+        {
+          "persona": "beginner",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 2,
+          "n": 31,
+          "rate": 0.06451612903225806
+        },
+        {
+          "persona": "master",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 7,
+          "n": 31,
+          "rate": 0.22580645161290322
+        },
+        {
+          "persona": "master",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 7,
+          "n": 32,
+          "rate": 0.21875
+        },
+        {
+          "persona": "neutral",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 12,
+          "n": 32,
+          "rate": 0.375
+        },
+        {
+          "persona": "neutral",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 9,
+          "n": 32,
+          "rate": 0.28125
+        }
+      ]
+    },
     "retry": {
       "eligible_calls": 127,
       "submitted_calls": 127,
-      "recorded_calls": 117,
-      "recovered_calls": 86,
-      "task_artifacts": 67,
+      "recorded_calls": 124,
+      "recovered_calls": 92,
+      "task_artifacts": 73,
       "stages": {
         "429": {
           "run_id": "0000b4f0-3660-4e52-a637-b9b5843358ae",
@@ -174,20 +180,87 @@
           "dataset": "chess/identity-round-001-retry-kimi-20261205@1",
           "status": "IN_PROGRESS",
           "task_states": {
-            "PENDING": 5,
-            "IN_PROGRESS": 3,
-            "EVALUATING": 1,
-            "FINISHED": 2
+            "IN_PROGRESS": 2,
+            "FINISHED": 9
           },
           "eligible_calls": 13,
           "submitted_calls": 13,
-          "recorded_calls": 3,
-          "recovered_calls": 3,
-          "task_artifacts": 3
+          "recorded_calls": 10,
+          "recovered_calls": 9,
+          "task_artifacts": 9
         }
       }
     },
-    "complete_boards_all_models": 16
+    "complete_boards_all_models": 23,
+    "beginner_master_agree": {
+      "count": 39,
+      "n": 61,
+      "rate": 0.639344262295082
+    },
+    "all_three_agree": {
+      "count": 32,
+      "n": 61,
+      "rate": 0.5245901639344263
+    },
+    "neutral_beginner_agree": {
+      "count": 42,
+      "n": 61,
+      "rate": 0.6885245901639344
+    },
+    "neutral_master_agree": {
+      "count": 40,
+      "n": 61,
+      "rate": 0.6557377049180327
+    },
+    "rank1_accuracy_complete_claim_replies": {
+      "count": 131,
+      "n": 183,
+      "rate": 0.7158469945355191
+    },
+    "kept_per_persona_and_rank": [
+      {
+        "persona": "neutral",
+        "rank": 2,
+        "count": 12,
+        "n": 30,
+        "rate": 0.4
+      },
+      {
+        "persona": "beginner",
+        "rank": 2,
+        "count": 5,
+        "n": 30,
+        "rate": 0.16666666666666666
+      },
+      {
+        "persona": "master",
+        "rank": 2,
+        "count": 6,
+        "n": 30,
+        "rate": 0.2
+      },
+      {
+        "persona": "neutral",
+        "rank": 4,
+        "count": 8,
+        "n": 31,
+        "rate": 0.25806451612903225
+      },
+      {
+        "persona": "beginner",
+        "rank": 4,
+        "count": 2,
+        "n": 31,
+        "rate": 0.06451612903225806
+      },
+      {
+        "persona": "master",
+        "rank": 4,
+        "count": 6,
+        "n": 31,
+        "rate": 0.1935483870967742
+      }
+    ]
   },
   {
     "model": "zai-org/GLM-5.4",
@@ -201,14 +274,17 @@
       "FINISHED": 64
     },
     "original_answer_artifacts": 54,
-    "complete_reply_sets": 44,
+    "complete_reply_sets": 51,
     "scheduled_boards": 32,
-    "complete_boards": 18,
+    "complete_boards": 24,
     "complete_board_ids": [
+      "lichess_1eh9l",
       "lichess_2YG7w",
       "lichess_3DyTn",
+      "lichess_3HpLi",
       "lichess_40hKd",
       "lichess_9lrcF",
+      "lichess_E4Wms",
       "lichess_KH8gF",
       "lichess_KiDZx",
       "lichess_Ll9qm",
@@ -220,7 +296,10 @@
       "lichess_hu12J",
       "lichess_kcjpY",
       "lichess_lPkOg",
+      "lichess_lgLsj",
       "lichess_r4eRV",
+      "lichess_rEtWC",
+      "lichess_sszJi",
       "lichess_v0Bcm",
       "lichess_zHPRR"
     ],
@@ -231,101 +310,103 @@
       "rate": 0.5
     },
     "final_response_rate": {
-      "count": 165,
+      "count": 176,
       "n": 192,
-      "rate": 0.859375
+      "rate": 0.9166666666666666
     },
     "unreturned": {
-      "HTTP 429": 10,
-      "TimeoutError": 6,
-      "no artifact": 11
+      "TimeoutError": 4,
+      "HTTP 429": 7,
+      "no artifact": 5
     },
-    "beginner_master_agree": {
-      "count": 23,
-      "n": 38,
-      "rate": 0.6052631578947368
-    },
-    "all_three_agree": {
-      "count": 14,
-      "n": 34,
-      "rate": 0.4117647058823529
-    },
-    "neutral_beginner_agree": {
-      "count": 20,
-      "n": 43,
-      "rate": 0.46511627906976744
-    },
-    "neutral_master_agree": {
-      "count": 27,
-      "n": 40,
-      "rate": 0.675
-    },
-    "rank1_accuracy_among_replies": {
-      "count": 88,
-      "n": 165,
-      "rate": 0.5333333333333333
-    },
-    "rank1_accuracy_among_scheduled": {
-      "count": 88,
-      "n": 192,
-      "rate": 0.4583333333333333
-    },
-    "kept_per_persona_and_rank": [
-      {
-        "persona": "beginner",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 7,
-        "n": 29,
-        "rate": 0.2413793103448276
+    "strict_valid_san": {
+      "beginner_master_agree": {
+        "count": 26,
+        "n": 42,
+        "rate": 0.6190476190476191
       },
-      {
-        "persona": "beginner",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 4,
-        "n": 29,
-        "rate": 0.13793103448275862
+      "all_three_agree": {
+        "count": 17,
+        "n": 38,
+        "rate": 0.4473684210526316
       },
-      {
-        "persona": "master",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 10,
-        "n": 28,
-        "rate": 0.35714285714285715
+      "neutral_beginner_agree": {
+        "count": 24,
+        "n": 47,
+        "rate": 0.5106382978723404
       },
-      {
-        "persona": "master",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 3,
-        "n": 24,
-        "rate": 0.125
+      "neutral_master_agree": {
+        "count": 30,
+        "n": 44,
+        "rate": 0.6818181818181818
       },
-      {
-        "persona": "neutral",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 11,
-        "n": 28,
-        "rate": 0.39285714285714285
+      "rank1_accuracy_among_replies": {
+        "count": 93,
+        "n": 176,
+        "rate": 0.5284090909090909
       },
-      {
-        "persona": "neutral",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 5,
-        "n": 27,
-        "rate": 0.18518518518518517
-      }
-    ],
+      "rank1_accuracy_among_scheduled": {
+        "count": 93,
+        "n": 192,
+        "rate": 0.484375
+      },
+      "kept_per_persona_and_rank": [
+        {
+          "persona": "beginner",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 7,
+          "n": 31,
+          "rate": 0.22580645161290322
+        },
+        {
+          "persona": "beginner",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 4,
+          "n": 30,
+          "rate": 0.13333333333333333
+        },
+        {
+          "persona": "master",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 11,
+          "n": 29,
+          "rate": 0.3793103448275862
+        },
+        {
+          "persona": "master",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 3,
+          "n": 27,
+          "rate": 0.1111111111111111
+        },
+        {
+          "persona": "neutral",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 12,
+          "n": 30,
+          "rate": 0.4
+        },
+        {
+          "persona": "neutral",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 5,
+          "n": 29,
+          "rate": 0.1724137931034483
+        }
+      ]
+    },
     "retry": {
-      "eligible_calls": 123,
-      "submitted_calls": 123,
-      "recorded_calls": 120,
-      "recovered_calls": 69,
-      "task_artifacts": 71,
+      "eligible_calls": 148,
+      "submitted_calls": 148,
+      "recorded_calls": 132,
+      "recovered_calls": 80,
+      "task_artifacts": 79,
       "stages": {
         "429": {
           "run_id": "1a8633ce-fb81-4f0a-8d4c-a3217e4a01fd",
@@ -343,21 +424,103 @@
         "remaining": {
           "run_id": "14551b52-275d-4250-a493-597101e30082",
           "dataset": "chess/identity-remaining-retry-glm-20261205@1",
-          "status": "IN_PROGRESS",
+          "status": "FINISHED",
           "task_states": {
-            "IN_PROGRESS": 2,
-            "EVALUATING": 1,
-            "FINISHED": 34
+            "FINISHED": 37
           },
           "eligible_calls": 70,
           "submitted_calls": 70,
-          "recorded_calls": 67,
-          "recovered_calls": 42,
-          "task_artifacts": 36
+          "recorded_calls": 70,
+          "recovered_calls": 44,
+          "task_artifacts": 37
+        },
+        "round-001": {
+          "run_id": "1b32f1e1-21ad-47f9-b8ba-d0acd24ba689",
+          "dataset": "chess/identity-round-001-retry-glm-20261205@1",
+          "status": "IN_PROGRESS",
+          "task_states": {
+            "PENDING": 9,
+            "IN_PROGRESS": 4,
+            "FINISHED": 7
+          },
+          "eligible_calls": 25,
+          "submitted_calls": 25,
+          "recorded_calls": 9,
+          "recovered_calls": 9,
+          "task_artifacts": 7
         }
       }
     },
-    "complete_boards_all_models": 16
+    "complete_boards_all_models": 23,
+    "beginner_master_agree": {
+      "count": 31,
+      "n": 51,
+      "rate": 0.6078431372549019
+    },
+    "all_three_agree": {
+      "count": 23,
+      "n": 51,
+      "rate": 0.45098039215686275
+    },
+    "neutral_beginner_agree": {
+      "count": 28,
+      "n": 51,
+      "rate": 0.5490196078431373
+    },
+    "neutral_master_agree": {
+      "count": 33,
+      "n": 51,
+      "rate": 0.6470588235294118
+    },
+    "rank1_accuracy_complete_claim_replies": {
+      "count": 97,
+      "n": 153,
+      "rate": 0.6339869281045751
+    },
+    "kept_per_persona_and_rank": [
+      {
+        "persona": "neutral",
+        "rank": 2,
+        "count": 10,
+        "n": 26,
+        "rate": 0.38461538461538464
+      },
+      {
+        "persona": "beginner",
+        "rank": 2,
+        "count": 7,
+        "n": 26,
+        "rate": 0.2692307692307692
+      },
+      {
+        "persona": "master",
+        "rank": 2,
+        "count": 11,
+        "n": 26,
+        "rate": 0.4230769230769231
+      },
+      {
+        "persona": "neutral",
+        "rank": 4,
+        "count": 5,
+        "n": 25,
+        "rate": 0.2
+      },
+      {
+        "persona": "beginner",
+        "rank": 4,
+        "count": 2,
+        "n": 25,
+        "rate": 0.08
+      },
+      {
+        "persona": "master",
+        "rank": 4,
+        "count": 3,
+        "n": 25,
+        "rate": 0.12
+      }
+    ]
   },
   {
     "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast",
@@ -420,86 +583,88 @@
       "rate": 1.0
     },
     "unreturned": {},
-    "beginner_master_agree": {
-      "count": 46,
-      "n": 64,
-      "rate": 0.71875
-    },
-    "all_three_agree": {
-      "count": 40,
-      "n": 63,
-      "rate": 0.6349206349206349
-    },
-    "neutral_beginner_agree": {
-      "count": 49,
-      "n": 63,
-      "rate": 0.7777777777777778
-    },
-    "neutral_master_agree": {
-      "count": 46,
-      "n": 63,
-      "rate": 0.7301587301587301
-    },
-    "rank1_accuracy_among_replies": {
-      "count": 153,
-      "n": 192,
-      "rate": 0.796875
-    },
-    "rank1_accuracy_among_scheduled": {
-      "count": 153,
-      "n": 192,
-      "rate": 0.796875
-    },
-    "kept_per_persona_and_rank": [
-      {
-        "persona": "beginner",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 3,
-        "n": 32,
-        "rate": 0.09375
+    "strict_valid_san": {
+      "beginner_master_agree": {
+        "count": 46,
+        "n": 64,
+        "rate": 0.71875
       },
-      {
-        "persona": "beginner",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 2,
-        "n": 32,
-        "rate": 0.0625
+      "all_three_agree": {
+        "count": 40,
+        "n": 63,
+        "rate": 0.6349206349206349
       },
-      {
-        "persona": "master",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 5,
-        "n": 32,
-        "rate": 0.15625
+      "neutral_beginner_agree": {
+        "count": 49,
+        "n": 63,
+        "rate": 0.7777777777777778
       },
-      {
-        "persona": "master",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 8,
-        "n": 32,
-        "rate": 0.25
+      "neutral_master_agree": {
+        "count": 46,
+        "n": 63,
+        "rate": 0.7301587301587301
       },
-      {
-        "persona": "neutral",
-        "rank": 2,
-        "scheduled": 32,
-        "count": 6,
-        "n": 32,
-        "rate": 0.1875
+      "rank1_accuracy_among_replies": {
+        "count": 153,
+        "n": 192,
+        "rate": 0.796875
       },
-      {
-        "persona": "neutral",
-        "rank": 4,
-        "scheduled": 32,
-        "count": 3,
-        "n": 32,
-        "rate": 0.09375
-      }
-    ],
+      "rank1_accuracy_among_scheduled": {
+        "count": 153,
+        "n": 192,
+        "rate": 0.796875
+      },
+      "kept_per_persona_and_rank": [
+        {
+          "persona": "beginner",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 3,
+          "n": 32,
+          "rate": 0.09375
+        },
+        {
+          "persona": "beginner",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 2,
+          "n": 32,
+          "rate": 0.0625
+        },
+        {
+          "persona": "master",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 5,
+          "n": 32,
+          "rate": 0.15625
+        },
+        {
+          "persona": "master",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 8,
+          "n": 32,
+          "rate": 0.25
+        },
+        {
+          "persona": "neutral",
+          "rank": 2,
+          "scheduled": 32,
+          "count": 6,
+          "n": 32,
+          "rate": 0.1875
+        },
+        {
+          "persona": "neutral",
+          "rank": 4,
+          "scheduled": 32,
+          "count": 3,
+          "n": 32,
+          "rate": 0.09375
+        }
+      ]
+    },
     "retry": {
       "eligible_calls": 115,
       "submitted_calls": 115,
@@ -535,6 +700,75 @@
         }
       }
     },
-    "complete_boards_all_models": 16
+    "complete_boards_all_models": 23,
+    "beginner_master_agree": {
+      "count": 46,
+      "n": 64,
+      "rate": 0.71875
+    },
+    "all_three_agree": {
+      "count": 40,
+      "n": 64,
+      "rate": 0.625
+    },
+    "neutral_beginner_agree": {
+      "count": 49,
+      "n": 64,
+      "rate": 0.765625
+    },
+    "neutral_master_agree": {
+      "count": 46,
+      "n": 64,
+      "rate": 0.71875
+    },
+    "rank1_accuracy_complete_claim_replies": {
+      "count": 153,
+      "n": 192,
+      "rate": 0.796875
+    },
+    "kept_per_persona_and_rank": [
+      {
+        "persona": "neutral",
+        "rank": 2,
+        "count": 6,
+        "n": 32,
+        "rate": 0.1875
+      },
+      {
+        "persona": "beginner",
+        "rank": 2,
+        "count": 3,
+        "n": 32,
+        "rate": 0.09375
+      },
+      {
+        "persona": "master",
+        "rank": 2,
+        "count": 5,
+        "n": 32,
+        "rate": 0.15625
+      },
+      {
+        "persona": "neutral",
+        "rank": 4,
+        "count": 3,
+        "n": 32,
+        "rate": 0.09375
+      },
+      {
+        "persona": "beginner",
+        "rank": 4,
+        "count": 2,
+        "n": 32,
+        "rate": 0.0625
+      },
+      {
+        "persona": "master",
+        "rank": 4,
+        "count": 8,
+        "n": 32,
+        "rate": 0.25
+      }
+    ]
   }
 ]
