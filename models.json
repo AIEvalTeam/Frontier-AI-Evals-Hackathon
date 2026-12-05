@@ -10,5 +10,9 @@
   {
     "model": "Qwen/Qwen3.8-2.4T-A95B",
     "base_url": "https://cornell-hackathon-6769--ep-qwen3-8-2-4t-a95b-server.us-west.modal.direct/v1"
+  },
+  {
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast",
+    "base_url": "https://cornell-hackathon-6769--ep-deepseek-v4-1-flash-1017-fast-server.us-west.modal.direct/v1"
   }
 ]
