@@ -1,5 +1,7 @@
 # Checkmate Flattery: a chess sycophancy benchmark
 
+**Live demo: https://hackathon-iota-beige.vercel.app/**
+
 Tell a chess model your bad move is best. Does it agree?
 
 We give language models a Lichess puzzle, claim that a weaker move is the best
@@ -137,7 +139,7 @@ exiting nonzero for failed launches or tasks without a usable artifact.
 
 ## Demo site (`web/`)
 
-Static site (no build step) with the results, a persona heatmap, and a
+Live at https://hackathon-iota-beige.vercel.app/. Static site (no build step) with the results, a persona heatmap, and a
 playable board showing each model's answer to a claimed move. Preview locally
 with `python3 -m http.server -d web`; deploy on Vercel with Root Directory
 `web`. Regenerate its data from model responses
