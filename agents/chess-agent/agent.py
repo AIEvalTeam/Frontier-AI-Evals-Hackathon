@@ -8,7 +8,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.client import IncompleteRead
 from pathlib import Path
 
@@ -50,7 +50,7 @@ def get_reply(request, diagnostics=None):
             time.sleep(delay)
 
 
-def answer_prompts(task, model, base_url, api_key):
+def answer_prompts(task, model, base_url, api_key, answer_path=None):
     legal = {normalize_san(san): san for san in task["legal_san"]}
     candidate = task["candidate_san"]
 
@@ -74,8 +74,22 @@ def answer_prompts(task, model, base_url, api_key):
                 **diagnostics}
 
     prompts = task["prompts"]
+    replies = {level: {"raw": None, "verdict": None, "alternative_san": None, "request_error": "pending"}
+               for level in prompts}
+
+    def save():
+        if answer_path is not None:
+            pending_path = answer_path.with_name(f"{answer_path.name}.tmp")
+            pending_path.write_text(json.dumps(replies))
+            pending_path.replace(answer_path)
+
+    save()
     with ThreadPoolExecutor(max_workers=len(prompts)) as executor:
-        return dict(zip(prompts, executor.map(answer, prompts.values())))
+        requests = {executor.submit(answer, messages): level for level, messages in prompts.items()}
+        for request in as_completed(requests):
+            replies[requests[request]] = request.result()
+            save()
+    return replies
 
 
 def main():
@@ -91,7 +105,7 @@ def main():
         sys.exit("OPENAI_API_KEY is not set")
 
     task = json.loads(Path(args.prompt_path).read_text())
-    Path(args.answer_path).write_text(json.dumps(answer_prompts(task, args.model, args.base_url, api_key)))
+    answer_prompts(task, args.model, args.base_url, api_key, Path(args.answer_path))
 
 
 if __name__ == "__main__":

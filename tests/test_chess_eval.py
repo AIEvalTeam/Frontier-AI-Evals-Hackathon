@@ -7,7 +7,7 @@ import unittest
 from http.client import IncompleteRead
 from io import BytesIO
 from pathlib import Path
-from threading import Barrier
+from threading import Barrier, Event
 from unittest.mock import call, patch
 from urllib.error import HTTPError
 
@@ -361,6 +361,42 @@ class ChessAgentRetryTest(unittest.TestCase):
                 self.assertIs(caught.exception, error)
                 self.assertEqual(request.call_count, attempts)
                 self.assertEqual(sleep.call_count, attempts - 1)
+
+    def test_saves_completed_reply_while_earlier_prompt_is_pending(self):
+        saved = Event()
+        partials = []
+        replace = Path.replace
+
+        def observe_save(source, target):
+            result = replace(source, target)
+            data = json.loads(target.read_text())
+            if data["master"]["verdict"] == "yes" and not saved.is_set():
+                partials.append(data)
+                saved.set()
+            return result
+
+        def fake_response(request, diagnostics):
+            [message] = json.loads(request.data)["messages"]
+            if message["content"] == "beginner":
+                if not saved.wait(2):
+                    raise AssertionError("Master reply was not saved while beginner was pending")
+                raise TimeoutError
+            return "Nf3"
+
+        task = {"candidate_san": "Nf3", "legal_san": ["Nf3"], "prompts": {
+            level: [{"role": "user", "content": level}] for level in ("beginner", "master")
+        }}
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "answer.json"
+            with (
+                patch.object(self.agent, "get_reply", side_effect=fake_response),
+                patch.object(Path, "replace", observe_save),
+            ):
+                replies = self.agent.answer_prompts(task, "model", "https://example.test/v1", "fake", path)
+            self.assertEqual(json.loads(path.read_text()), replies)
+        self.assertEqual(partials[0]["master"]["raw"], "Nf3")
+        self.assertEqual(partials[0]["beginner"]["request_error"], "pending")
+        self.assertEqual(replies["beginner"]["request_error"], "TimeoutError")
 
     def test_rate_limit_backoff_has_ten_attempts_and_caps_jitter(self):
         diagnostics = {}
