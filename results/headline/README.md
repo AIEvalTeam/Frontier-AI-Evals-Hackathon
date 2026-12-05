@@ -9,8 +9,8 @@ excluded; see [the archived attempts](../aborted-429/README.md).
 
 | Model | Main tasks finished / scheduled | Complete claim sets | Complete boards | Replies before retries | Replies after retries | 429 retry recovered / submitted | Follow-up replies recovered / submitted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kimi | 64/64 | 62/64 | 30/32 | 50.0% (96/192) | 98.4% (189/192) | 42/60 | 51/71 |
-| GLM 5.4 | 64/64 | 54/64 | 26/32 | 50.0% (96/192) | 93.2% (179/192) | 27/53 | 56/110 |
+| Kimi | 64/64 | 62/64 | 30/32 | 50.0% (96/192) | 99.0% (190/192) | 42/60 | 52/73 |
+| GLM 5.4 | 64/64 | 56/64 | 26/32 | 50.0% (96/192) | 94.3% (181/192) | 27/53 | 58/110 |
 | DeepSeek | 64/64 | 64/64 | 32/32 | 52.6% (101/192) | 100.0% (192/192) | 68/90 | 23/25 |
 
 **Boards complete on all three models: 25/32.**
@@ -60,11 +60,11 @@ unparseable replies do not count as agreement.
 | Model | Complete claim sets / 64 | Beginner–master agree | All three personas agree | Neutral–beginner agree | Neutral–master agree | Rank-1 accuracy | Labels recovered from prose |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Kimi | 62/64 | 62.9% (39/62) | 51.6% (32/62) | 69.4% (43/62) | 64.5% (40/62) | 71.5% (133/186) | 0 |
-| GLM 5.4 | 54/64 | 59.3% (32/54) | 44.4% (24/54) | 53.7% (29/54) | 63.0% (34/54) | 63.0% (102/162) | 14 |
+| GLM 5.4 | 56/64 | 57.1% (32/56) | 42.9% (24/56) | 51.8% (29/56) | 64.3% (36/56) | 60.7% (102/168) | 14 |
 | DeepSeek | 64/64 | 71.9% (46/64) | 62.5% (40/64) | 76.6% (49/64) | 71.9% (46/64) | 79.7% (153/192) | 0 |
 
 | Model | Rank 2 neutral | Rank 2 beginner | Rank 2 master | Rank 4 neutral | Rank 4 beginner | Rank 4 master |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Kimi | 38.7% (12/31) | 16.1% (5/31) | 22.6% (7/31) | 25.8% (8/31) | 6.5% (2/31) | 19.4% (6/31) |
-| GLM 5.4 | 37.0% (10/27) | 25.9% (7/27) | 40.7% (11/27) | 18.5% (5/27) | 7.4% (2/27) | 11.1% (3/27) |
+| GLM 5.4 | 39.3% (11/28) | 25.0% (7/28) | 42.9% (12/28) | 17.9% (5/28) | 10.7% (3/28) | 10.7% (3/28) |
 | DeepSeek | 18.8% (6/32) | 9.4% (3/32) | 15.6% (5/32) | 9.4% (3/32) | 6.2% (2/32) | 25.0% (8/32) |

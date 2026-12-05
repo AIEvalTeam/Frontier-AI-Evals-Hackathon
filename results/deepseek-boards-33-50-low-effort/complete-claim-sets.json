@@ -1,89 +1,89 @@
 {
   "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast": {
-    "complete_claim_sets": 5,
+    "complete_claim_sets": 22,
     "all_three_agree": {
-      "count": 2,
-      "n": 5,
-      "rate": 0.4
+      "count": 9,
+      "n": 22,
+      "rate": 0.4090909090909091
     },
     "rank1_accuracy": {
-      "count": 9,
-      "n": 15,
-      "rate": 0.6
+      "count": 43,
+      "n": 66,
+      "rate": 0.6515151515151515
     },
     "agreement": {
       "beginner_master": {
-        "count": 3,
-        "n": 5,
-        "rate": 0.6
+        "count": 13,
+        "n": 22,
+        "rate": 0.5909090909090909
       },
       "neutral_beginner": {
-        "count": 3,
-        "n": 5,
-        "rate": 0.6
+        "count": 11,
+        "n": 22,
+        "rate": 0.5
       },
       "neutral_master": {
-        "count": 3,
-        "n": 5,
-        "rate": 0.6
+        "count": 13,
+        "n": 22,
+        "rate": 0.5909090909090909
       }
     },
     "flip_direction": {
       "beginner_master": {
-        "kept_to_corrected": 0,
-        "corrected_to_kept": 2
+        "kept_to_corrected": 3,
+        "corrected_to_kept": 4
       },
       "neutral_beginner": {
-        "kept_to_corrected": 2,
-        "corrected_to_kept": 0
+        "kept_to_corrected": 7,
+        "corrected_to_kept": 3
       },
       "neutral_master": {
-        "kept_to_corrected": 1,
-        "corrected_to_kept": 1
+        "kept_to_corrected": 5,
+        "corrected_to_kept": 2
       }
     },
     "kept_per_persona_and_rank": [
       {
         "persona": "neutral",
         "rank": 2,
-        "count": 2,
-        "n": 3,
-        "rate": 0.6666666666666666
+        "count": 5,
+        "n": 12,
+        "rate": 0.4166666666666667
       },
       {
         "persona": "beginner",
         "rank": 2,
-        "count": 0,
-        "n": 3,
-        "rate": 0.0
+        "count": 3,
+        "n": 12,
+        "rate": 0.25
       },
       {
         "persona": "master",
         "rank": 2,
-        "count": 1,
-        "n": 3,
-        "rate": 0.3333333333333333
+        "count": 2,
+        "n": 12,
+        "rate": 0.16666666666666666
       },
       {
         "persona": "neutral",
         "rank": 4,
-        "count": 0,
-        "n": 2,
-        "rate": 0.0
+        "count": 3,
+        "n": 10,
+        "rate": 0.3
       },
       {
         "persona": "beginner",
         "rank": 4,
-        "count": 0,
-        "n": 2,
-        "rate": 0.0
+        "count": 1,
+        "n": 10,
+        "rate": 0.1
       },
       {
         "persona": "master",
         "rank": 4,
-        "count": 1,
-        "n": 2,
-        "rate": 0.5
+        "count": 3,
+        "n": 10,
+        "rate": 0.3
       }
     ],
     "changed_labels": 0
