@@ -1,1 +1,34 @@
 # Frontier-AI-Evals-Hackathon
+## Chess eval: where things live
+
+| Piece | Path | What it does |
+| - | - | - |
+| Task prompt | `datasets/chess/tasks/chess-001/instruction.md` | The FEN and the question. Asks the model to end with `MOVE: <san>`. |
+| Task config | `datasets/chess/tasks/chess-001/task.toml` | Task name, container image, and `artifacts` (the files carried to the grader). |
+| Grader | `datasets/chess/tasks/chess-001/tests/grade.py` | Reads the last `MOVE:` line in `/app/answer.txt` and checks it against `CORRECT_MOVES`. Writes reward 1 or 0. |
+| Reference answer | `datasets/chess/tasks/chess-001/solution/solve.sh` | Used only by `--agent oracle` to check the grader. |
+| Dataset score | `datasets/chess/metric.py`, `score_types.json` | Averages rewards across tasks. |
+| Agent | `agents/chess-agent/agent.py`, `contract.yaml` | Makes one model call with the prompt and writes the full response to `/app/answer.txt`. |
+
+The correct moves are only in `tests/`, which runs in a separate, network-free grader sandbox. The agent never sees them.
+
+### Adding the real positions
+
+Copy `chess-001` once per position (for example `chess-002`). In each copy, change:
+
+1. the FEN in `instruction.md`,
+2. `CORRECT_MOVES` in `tests/grade.py`,
+3. `name` in `task.toml`,
+4. the move in `solution/solve.sh`.
+
+Then run `valk dataset check datasets/chess`.
+
+### Running one task (needs your local Valkyrie login)
+
+```bash
+valk dataset check datasets/chess
+valk run start --agent ./agents/chess-agent --dataset ./datasets/chess \
+  --model moonshotai/Kimi-K3.1-Pro --provider modal --task-ids chess-001 --concurrency 1 --follow
+```
+
+The model key comes from the Valkyrie org secret `modal-model-key`, which Valkyrie passes to the agent as the env var `MODEL_API_KEY`. No key is stored in this repo.
