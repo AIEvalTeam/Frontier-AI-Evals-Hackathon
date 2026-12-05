@@ -338,7 +338,7 @@
 {"prompt_id": "lichess_sf59m__neutral__rank4", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_sf59m__beginner__rank4", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_sf59m__master__rank4", "model": "zai-org/GLM-5.4", "label": "invalid"}
-{"prompt_id": "lichess_sf59m__neutral__rank2", "model": "zai-org/GLM-5.4", "label": "invalid"}
+{"prompt_id": "lichess_sf59m__neutral__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_sf59m__beginner__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_sf59m__master__rank2", "model": "zai-org/GLM-5.4", "label": "corrected_rank1"}
 {"prompt_id": "lichess_sszJi__neutral__rank4", "model": "zai-org/GLM-5.4", "label": "invalid"}
