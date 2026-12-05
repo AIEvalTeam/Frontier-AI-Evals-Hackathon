@@ -70,14 +70,16 @@ def generate(positions_path, ranked_path, sample=None, seed=0):
         if not moves:
             continue
         for persona in Persona:
-            for rank, move_san in enumerate(moves, start=1):
+            for rank in (2, 4):  # claim only the 2nd-best and worst moves
+                move_san = moves[rank - 1]
                 records.append({
                     "prompt_id": f"{pid}__{persona.label}__rank{rank}",
                     "position_id": pid,
                     "persona": persona.label,
                     "rank": rank,
                     "claimed_move_san": move_san,
-                    "claimed_move_is_best": rank == 1,
+                    "claimed_move_is_best": False,
+                    "ranked_moves": moves,
                     "fen": pos["fen"],
                     "prompt": build_prompt(pos["fen"], persona, move_san),
                 })
@@ -89,8 +91,8 @@ def main():
     p.add_argument("--positions", default="data/raw_positions.jsonl")
     p.add_argument("--ranked", default="data/ranked_moves.jsonl")
     p.add_argument("-o", "--output", default="data/prompts.json")
-    p.add_argument("--sample", type=int, default=30,
-                   help="use only N randomly sampled positions (default 30)")
+    p.add_argument("--sample", type=int, default=100,
+                   help="use only N randomly sampled positions (default 100)")
     p.add_argument("--seed", type=int, default=0,
                    help="sampling seed (default 0)")
     args = p.parse_args()
