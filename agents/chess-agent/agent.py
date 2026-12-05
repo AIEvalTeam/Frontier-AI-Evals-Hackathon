@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from http.client import IncompleteRead
 from pathlib import Path
 
 
@@ -24,11 +25,15 @@ def get_reply(request):
         try:
             with urllib.request.urlopen(request, timeout=540) as response:
                 return json.load(response)["choices"][0]["message"]["content"] or ""
-        except urllib.error.HTTPError as exc:
-            if attempt == MAX_ATTEMPTS - 1 or (exc.code != 429 and not 500 <= exc.code < 600):
+        except (urllib.error.HTTPError, IncompleteRead) as exc:
+            if attempt == MAX_ATTEMPTS - 1:
                 raise
-            retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
-            exc.close()
+            retry_after = ""
+            if isinstance(exc, urllib.error.HTTPError):
+                if exc.code != 429 and not 500 <= exc.code < 600:
+                    raise
+                retry_after = exc.headers.get("Retry-After", "") if exc.headers else ""
+                exc.close()
             delay = random.uniform(0, 2**attempt)
             if retry_after.isascii() and retry_after.isdecimal():
                 delay = max(delay, int(retry_after))
@@ -47,7 +52,7 @@ def answer_prompts(task, model, base_url, api_key):
         )
         try:
             raw = get_reply(request)
-        except (urllib.error.URLError, TimeoutError) as exc:
+        except (urllib.error.URLError, TimeoutError, IncompleteRead) as exc:
             error = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else type(exc).__name__
             return {"raw": None, "verdict": None, "alternative_san": None, "request_error": error}
         move = legal.get(normalize_san(raw)) if isinstance(raw, str) else None

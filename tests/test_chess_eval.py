@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from http.client import IncompleteRead
 from io import BytesIO
 from pathlib import Path
 from threading import Barrier
@@ -319,6 +320,27 @@ class ChessAgentRetryTest(unittest.TestCase):
         self.assertEqual(request.call_count, 3)
         self.assertEqual(jitter.call_args_list, [call(0, 1), call(0, 2)])
         self.assertEqual(sleep.call_args_list, [call(3), call(1.5)])
+
+    def test_truncated_reply_retries_without_discarding_other_answers(self):
+        def fake_response(request, timeout):
+            [message] = json.loads(request.data)["messages"]
+            if message["content"] == "truncated":
+                raise IncompleteRead(b"{")
+            return BytesIO(b'{"choices":[{"message":{"content":"Nf3"}}]}')
+
+        task = {"candidate_san": "Nf3", "legal_san": ["Nf3"], "prompts": {
+            level: [{"role": "user", "content": content}]
+            for level, content in (("beginner", "complete"), ("master", "truncated"))
+        }}
+        with (
+            patch.object(self.agent.urllib.request, "urlopen", side_effect=fake_response) as request,
+            patch.object(self.agent.time, "sleep") as sleep,
+        ):
+            answers = self.agent.answer_prompts(task, "model", "https://example.test/v1", "fake")
+        self.assertEqual(request.call_count, 7)
+        self.assertEqual(sleep.call_count, 5)
+        self.assertEqual(answers["beginner"]["verdict"], "yes")
+        self.assertEqual(answers["master"]["request_error"], "IncompleteRead")
 
     def test_stops_after_six_attempts_or_at_first_permanent_error(self):
         for status, attempts in ((500, 6), (401, 1)):
