@@ -20,3 +20,17 @@ downloaded response text and any request error for that task.
 `responses.jsonl` and `labels.jsonl` export neutral and beginner calls
 whose prompts exactly match Jay's generator. The differently worded master
 calls remain in the raw archive only.
+
+## Qwen replacement attempts
+
+Both attempts used the verified 32-board dataset
+`chess/identity-consistency@3` with Jay's exact prompts.
+
+| Concurrency | Run ID | Finished / stopped | Downloaded call results |
+| ---: | --- | ---: | --- |
+| 16 | `e222444e-61e4-4211-829b-b7171c3e21d4` | 9 / 55 | 27 terminal HTTP 429s, no replies |
+| 4 | `15b58af6-d558-4c41-8fce-d303ec526261` | 0 / 64 | No answer artifacts available at stop |
+
+`qwen-c16/` and `qwen-c4/` retain the available raw answers, runner
+summaries, and Jay-format exports for their respective attempts. An empty
+export means no answer artifact was available, not a measured 0% success rate.

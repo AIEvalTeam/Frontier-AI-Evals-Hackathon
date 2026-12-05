@@ -64,6 +64,9 @@ where all three requests fail are reported as request errors, not scores.
 
 ## Reproduce across models
 
+The default model list is Kimi, GLM 5.4, and DeepSeek. Qwen was excluded after
+repeated HTTP 429s; its available artifacts are under `results/aborted-429/`.
+
 Log into the Valkyrie organization (or set a Valkyrie access key in the
 environment). The org needs the `modal` sandbox provider and the
 `modal-model-key` proxy secret. The key is injected into the agent as
