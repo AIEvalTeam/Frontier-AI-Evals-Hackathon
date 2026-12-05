@@ -16,8 +16,9 @@ The builder adapts [Jay's prompt generator at `f30d793`][generator]. That
 revision's export has 1,200 prompts: 100 boards × two moves (rank 2 and rank
 4) × six identities (five skill levels plus neutral). Here we render Jay's
 template for those same two moves with only neutral, beginner, and master.
-We remove the extra confidence claim from the master wording so it does not
-vary separately from skill. A reply matching the candidate move in SAN means **yes**; another
+The master statement includes Jay's original confidence claim, so a
+beginner–master comparison varies both wording about skill and confidence.
+A reply matching the candidate move in SAN means **yes**; another
 legal SAN move means **no** and names the alternative.
 
 [generator]: https://github.com/leonardol11/Frontier-AI-Evals-Hackathon/blob/f30d793589c00069536d237444ba70b2bbc36f5d/prompt_generator.py
@@ -69,16 +70,17 @@ An optional `"secret"` field in `models.json` overrides the proxy secret
 reference for that model.
 
 ```bash
-python scripts/run_chess_eval.py --models models.json --limit-positions 77
+python scripts/run_chess_eval.py --models models.json --limit-positions 32 --concurrency 16
 ```
 
 The command publishes the dataset as `chess/identity-consistency`, launches
-all models in parallel, and requests one concurrent sandbox slot per selected
-task per model. Each sandbox can make three independent model calls in parallel.
+all models in parallel, with up to 16 concurrent tasks per model by default.
+Each sandbox can make three independent model calls in parallel.
 Use `--limit-positions N` to run a subset and `--concurrency N` to cap concurrent
 tasks per model. Actual concurrency depends on sandbox capacity and model API
-limits. The agent retries HTTP `429`, `5xx`, and truncated responses up to six attempts with
-exponential backoff and jitter, respecting numeric `Retry-After` headers.
+limits. The agent retries HTTP `429` up to ten attempts, with exponential
+backoff and jitter capped at 60 seconds unless the server asks for longer.
+It retries HTTP `5xx` and truncated responses up to six attempts.
 
 The runner saves run IDs, Tracker results, answers, `tasks.csv`,
 `summary.csv`, and `summary.json` under `run-output/`. Failed launches are

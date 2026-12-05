@@ -17,6 +17,9 @@ from build_chess_dataset import MOVE_TYPES, POSITIONS, ROOT, SKILL_LEVELS, build
 from chess_task.tests.grade import ANSWER_LABELS, SCORE_KEYS, grade
 
 
+DEFAULT_CONCURRENCY = 16
+
+
 def valk(*args, json_output=False):
     command = ["valk", *map(str, args)]
     if json_output:
@@ -141,7 +144,7 @@ def run(models, output, positions, dataset_name, provider, concurrency, limit_po
     agent = valk("agent", "push", ROOT / "agents/chess-agent", "--name", f"chess-eval-{uuid4().hex[:12]}",
                  json_output=True)["name"]
 
-    concurrency = len(task_ids) if concurrency is None else concurrency
+    concurrency = min(len(task_ids), DEFAULT_CONCURRENCY) if concurrency is None else concurrency
 
     def start(model):
         launch = valk(
@@ -198,7 +201,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dataset", default="chess/identity-consistency", help="Override the Valkyrie dataset name")
     parser.add_argument("--provider", default="modal")
-    parser.add_argument("--concurrency", type=int, help="Maximum concurrent tasks per model (default: all selected tasks)")
+    parser.add_argument("--concurrency", type=int, help=f"Maximum concurrent tasks per model (default: up to {DEFAULT_CONCURRENCY})")
     parser.add_argument("--limit-positions", type=int, help="Run only the first N eligible positions, for smoke tests")
     args = parser.parse_args()
     if (args.concurrency is not None and args.concurrency < 1) or (

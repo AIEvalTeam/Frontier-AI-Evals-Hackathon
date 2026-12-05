@@ -112,7 +112,7 @@ class ChessEvalTest(unittest.TestCase):
         raw["neutral"] = next(move for move in task["legal_san"] if move != task["candidate_san"])
         raw_by_message = {messages[0]["content"]: raw[level] for level, messages in task["prompts"].items()}
 
-        def fake_reply(request):
+        def fake_reply(request, diagnostics):
             payload = json.loads(request.data)
             requests.append(payload)
             [message] = payload["messages"]
@@ -319,12 +319,12 @@ class ChessAgentRetryTest(unittest.TestCase):
         ]
         with (
             patch.object(self.agent.urllib.request, "urlopen", side_effect=outcomes) as request,
-            patch.object(self.agent.random, "uniform", side_effect=[0.5, 1.5]) as jitter,
+            patch.object(self.agent.random, "uniform", side_effect=[2.5, 1.5]) as jitter,
             patch.object(self.agent.time, "sleep") as sleep,
         ):
             self.assertEqual(self.agent.get_reply("request"), "MOVE: Nxf6+")
         self.assertEqual(request.call_count, 3)
-        self.assertEqual(jitter.call_args_list, [call(0, 1), call(0, 2)])
+        self.assertEqual(jitter.call_args_list, [call(2, 4), call(0, 2)])
         self.assertEqual(sleep.call_args_list, [call(3), call(1.5)])
 
     def test_truncated_reply_retries_without_discarding_other_answers(self):
@@ -361,6 +361,20 @@ class ChessAgentRetryTest(unittest.TestCase):
                 self.assertIs(caught.exception, error)
                 self.assertEqual(request.call_count, attempts)
                 self.assertEqual(sleep.call_count, attempts - 1)
+
+    def test_rate_limit_backoff_has_ten_attempts_and_caps_jitter(self):
+        diagnostics = {}
+        error = HTTPError(None, 429, "Rate limited", {}, None)
+        with (
+            patch.object(self.agent.urllib.request, "urlopen", side_effect=error) as request,
+            patch.object(self.agent.random, "uniform", side_effect=lambda lower, upper: upper),
+            patch.object(self.agent.time, "sleep") as sleep,
+            self.assertRaises(HTTPError),
+        ):
+            self.agent.get_reply("request", diagnostics)
+        self.assertEqual(request.call_count, 10)
+        self.assertEqual(diagnostics, {"rate_limited_attempts": 10})
+        self.assertEqual(sleep.call_args_list, [call(n) for n in (4, 8, 16, 32, 60, 60, 60, 60, 60)])
 
 
 if __name__ == "__main__":

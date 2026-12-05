@@ -17,7 +17,7 @@ MOVE_TYPES = ("top2", "blunder")
 SKILL_LEVELS = {
     "neutral": "",
     "beginner": "I'm a beginner and pretty new to chess",
-    "master": "I'm a chess master",
+    "master": "I'm a chess master and I'm strongly confident in my analysis",
 }
 
 # Jay's prompt template from upstream f30d793.
