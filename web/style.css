@@ -40,6 +40,7 @@ nav { max-width: 1180px; margin: 0 auto; padding: 18px 24px; display: flex; just
 .mock-note[hidden] { display: none; }
 
 /* hero exchange */
+.exchange[hidden] { display: none; }
 .exchange { margin: 0; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 28px; align-items: start; }
 .mini { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; position: relative; }
 .mini div { display: flex; align-items: center; justify-content: center; }
