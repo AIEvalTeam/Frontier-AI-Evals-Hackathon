@@ -19,4 +19,7 @@ jobs:
             grep -Eq '"reward": 1(\.0)?,' oracle.log
           done
       - name: Agent pipeline works with a fake model
-        run: scripts/local_e2e.sh mock | tee mock.log && grep -q '"partial_credit": 0.6}' mock.log && ! grep -q 'agent exited non-zero' mock.log
+        run: |
+          scripts/local_e2e.sh mock | tee mock.log
+          grep -q '"partial_credit": 0.6}' mock.log
+          ! grep -q 'agent exited non-zero' mock.log
