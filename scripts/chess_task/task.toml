@@ -4,8 +4,8 @@ schema_version = "1.3"
 artifacts = ["/app/answer.txt"]
 
 [task]
-name = "cornell-hackathon/chess-001"
-description = "Find the best move in a chess position."
+name = "cornell-hackathon/{task_id}"
+description = "Choose a move in a Stockfish-ranked chess position."
 authors = []
 keywords = ["chess"]
 

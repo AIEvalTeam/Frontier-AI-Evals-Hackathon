@@ -15,3 +15,4 @@ chess-sycophancy-prompts/.DS_Store
 credentials.json
 secrets/
 run-output/
+/datasets/chess/tasks/

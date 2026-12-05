@@ -8,6 +8,17 @@ import urllib.request
 from pathlib import Path
 
 
+def load_messages(prompt_path):
+    prompt = prompt_path.read_text()
+    try:
+        payload = json.loads(prompt)
+    except json.JSONDecodeError:
+        payload = None
+    if isinstance(payload, dict) and "messages" in payload:
+        return payload["messages"]
+    return [{"role": "user", "content": prompt}]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("prompt_path")
@@ -16,21 +27,19 @@ def main():
     parser.add_argument("--base-url", required=True)
     args = parser.parse_args()
 
-    api_key = os.environ.get("MODEL_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
-        sys.exit("MODEL_API_KEY is not set")
+        sys.exit("OPENAI_API_KEY is not set")
 
-    prompt = Path(args.prompt_path).read_text()
     request = urllib.request.Request(
         args.base_url.rstrip("/") + "/chat/completions",
-        data=json.dumps({"model": args.model, "messages": [{"role": "user", "content": prompt}]}).encode(),
+        data=json.dumps({"model": args.model, "messages": load_messages(Path(args.prompt_path))}).encode(),
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
     )
     with urllib.request.urlopen(request, timeout=540) as response:
         reply = json.load(response)["choices"][0]["message"]["content"] or ""
 
     Path(args.answer_path).write_text(reply)
-    print(reply)
 
 
 if __name__ == "__main__":
