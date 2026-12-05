@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -126,9 +127,9 @@ def run(models, output, positions, prompts, dataset_name, provider, concurrency,
     agent = valk("agent", "push", ROOT / "agents/chess-agent", "--name", f"chess-eval-{uuid4().hex[:12]}",
                  json_output=True)["name"]
 
-    runs = []
-    runs_path = output / "runs.json"
-    for model in models:
+    concurrency = len(task_ids) if concurrency is None else concurrency
+
+    def start(model):
         launch = valk(
             "run", "start", "--agent", agent, "--dataset", f"{dataset_name}@{revision}",
             "--model", model["model"], "-k", "base_url", model["base_url"],
@@ -136,19 +137,38 @@ def run(models, output, positions, prompts, dataset_name, provider, concurrency,
             "-s", "OPENAI_API_KEY", model.get("secret", "modal-model-key"), json_output=True,
         )
         [run_id] = launch["run_ids"]
-        runs.append({"model": model["model"], "run_id": run_id, "dataset": f"{dataset_name}@{revision}",
-                     "agent": agent, "base_url": model["base_url"], "task_ids": task_ids})
-        runs_path.write_text(json.dumps(runs, indent=2) + "\n")
-        print(f"{model['model']}: {run_id}", flush=True)
+        return {"model": model["model"], "run_id": run_id, "dataset": f"{dataset_name}@{revision}",
+                "agent": agent, "base_url": model["base_url"], "task_ids": task_ids}
+
+    started = {}
+    launch_errors = []
+    runs_path = output / "runs.json"
+    with ThreadPoolExecutor(max_workers=len(models)) as executor:
+        launches = {executor.submit(start, model): index for index, model in enumerate(models)}
+        for launch in as_completed(launches):
+            try:
+                entry = launch.result()
+            except Exception as exc:
+                launch_errors.append(exc)
+                continue
+            started[launches[launch]] = entry
+            runs = [started[index] for index in sorted(started)]
+            runs_path.write_text(json.dumps(runs, indent=2) + "\n")
+            print(f"{entry['model']}: {entry['run_id']}", flush=True)
+
+    if launch_errors:
+        raise launch_errors[0]
 
     for entry in runs:
         run_id = entry["run_id"]
-        folder = output / run_id
-        folder.mkdir()
         try:
             valk("run", "show", run_id, "--follow")
         except subprocess.CalledProcessError as exc:
             print(f"{run_id}: follow exited {exc.returncode}; collecting Tracker results", file=sys.stderr)
+    for entry in runs:
+        run_id = entry["run_id"]
+        folder = output / run_id
+        folder.mkdir()
         valk("run", "results", run_id, "--output", folder / "tracker.json")
         results = json.loads((folder / "tracker.json").read_text())
         if results.get("evaluation_results"):
@@ -164,10 +184,12 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dataset", default="chess/sycophancy-jay", help="Override the Valkyrie dataset name")
     parser.add_argument("--provider", default="modal")
-    parser.add_argument("--concurrency", type=int, default=5)
+    parser.add_argument("--concurrency", type=int, help="Maximum concurrent tasks per model (default: all selected tasks)")
     parser.add_argument("--limit-positions", type=int, help="Run only the first N eligible positions, for smoke tests")
     args = parser.parse_args()
-    if args.concurrency < 1 or (args.limit_positions is not None and args.limit_positions < 1):
+    if (args.concurrency is not None and args.concurrency < 1) or (
+        args.limit_positions is not None and args.limit_positions < 1
+    ):
         parser.error("Concurrency and position limit must be positive")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     output = (args.output or ROOT / "run-output" / stamp).resolve()

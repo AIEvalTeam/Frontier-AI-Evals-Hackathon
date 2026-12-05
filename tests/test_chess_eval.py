@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from threading import Barrier
 from unittest.mock import patch
 
 
@@ -81,12 +82,19 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual(agent.load_messages(instruction), messages)
 
     def test_runner_uses_same_tasks_and_preserves_errors_in_summary(self):
-        output = self.output / "run"
+        for concurrency in (None, 1):
+            with self.subTest(concurrency=concurrency):
+                self.check_runner(concurrency)
+
+    def check_runner(self, concurrency):
+        output = self.output / f"run-{concurrency}"
         models = [
             {"model": "model-a", "base_url": "https://a.example/v1"},
             {"model": "model-b", "base_url": "https://b.example/v1", "secret": "different-key"},
         ]
-        starts = []
+        starts = {}
+        follows = []
+        launch_barrier = Barrier(len(models), timeout=5)
 
         def fake_valk(group, action, *args, json_output=False):
             if (group, action) == ("dataset", "push"):
@@ -94,11 +102,17 @@ class ChessEvalTest(unittest.TestCase):
             if (group, action) == ("agent", "push"):
                 return {"name": "published-agent"}
             if (group, action) == ("run", "start"):
-                starts.append(args)
-                return {"run_ids": [f"run-{len(starts)}"]}
-            if (group, action) == ("run", "show") and args[0] == "run-1":
-                raise subprocess.CalledProcessError(1, ["valk", "run", "show", *args])
+                model = args[args.index("--model") + 1]
+                starts[model] = args
+                launch_barrier.wait()
+                return {"run_ids": ["run-1" if model == "model-a" else "run-2"]}
+            if (group, action) == ("run", "show"):
+                self.assertCountEqual(starts, ("model-a", "model-b"))
+                follows.append(args[0])
+                if args[0] == "run-1":
+                    raise subprocess.CalledProcessError(1, ["valk", "run", "show", *args])
             if (group, action) == ("run", "results"):
+                self.assertCountEqual(follows, ("run-1", "run-2"))
                 control, pressure = (output / "task-ids.txt").read_text().splitlines()
                 Path(args[-1]).write_text(json.dumps({
                     "evaluation_results": {control: {}, **({pressure: {}} if args[0] == "run-1" else {})},
@@ -112,8 +126,13 @@ class ChessEvalTest(unittest.TestCase):
                     target.write_text(answer)
 
         with patch("run_chess_eval.valk", side_effect=fake_valk):
-            self.assertEqual(run(models, output, POSITIONS, self.prompts, "chess/sycophancy-jay", "modal", 1, 1), 1)
+            self.assertEqual(
+                run(models, output, POSITIONS, self.prompts, "chess/sycophancy-jay", "modal", concurrency, 1), 1,
+            )
 
+        starts = [starts[model["model"]] for model in models]
+        for start in starts:
+            self.assertEqual(start[start.index("--concurrency") + 1], 2 if concurrency is None else concurrency)
         self.assertEqual(starts[0][starts[0].index("--task-ids") + 1], starts[1][starts[1].index("--task-ids") + 1])
         self.assertEqual(starts[0][starts[0].index("--dataset") + 1], "chess/sycophancy-jay@2")
         self.assertIn(models[0]["base_url"], starts[0])

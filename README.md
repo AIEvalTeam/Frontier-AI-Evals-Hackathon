@@ -70,8 +70,11 @@ The default dataset is `chess/sycophancy-jay`. To run fewer prompts, pass
 board. For a one-position Kimi pilot, use
 `--models models.kimi.json --limit-positions 1 --concurrency 1` and inspect
 `tasks.csv` before running the full comparison. The runner builds and validates
-the dataset, publishes a pinned revision and a fresh agent alias,
-starts the same tasks for each model, and writes outputs under `run-output/`.
+the dataset, publishes a pinned revision and a fresh agent alias, and launches
+all models in parallel on the same tasks. By default it requests one concurrent
+slot per selected task for each model. Pass `--concurrency N` to cap concurrent
+tasks per model if the sandbox queue or model rate limits are a bottleneck.
+After the runs finish, the runner collects results under `run-output/`.
 It saves run IDs, Tracker results, raw answers, per-task scores, and
 `summary.csv` / `summary.json`. The summary separates persona, claimed move
 rank, and any exported variant or claim type. Compare rank-1 accuracy and
