@@ -17,10 +17,12 @@ OUT="$ROOT/runs/local-$(date +%Y%m%d-%H%M%S)"
 IMAGE="$(sed -n 's/^docker_image *= *"\(.*\)"/\1/p' "$TASK/task.toml")"
 WORKDIR="$(sed -n 's/^workdir *= *"\(.*\)"/\1/p' "$TASK/task.toml")"
 mkdir -p "$OUT/artifacts" "$OUT/agent-logs" "$OUT/verifier"
+CTR="e2e-agent-$$"
+VERIFIER_IMAGE="e2e-verifier-$$"
 echo "== task: $(basename "$TASK")  mode: $MODE  output: ${OUT#$ROOT/}"
 
 MOCK_PID=""
-cleanup() { [ -n "$MOCK_PID" ] && kill "$MOCK_PID" 2>/dev/null || true; docker rm -f e2e-agent >/dev/null 2>&1 || true; }
+cleanup() { [ -n "$MOCK_PID" ] && kill "$MOCK_PID" 2>/dev/null || true; docker rm -f "$CTR" >/dev/null 2>&1 || true; docker rmi -f "$VERIFIER_IMAGE" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 case "$MODE" in
@@ -37,33 +39,33 @@ case "$MODE" in
 esac
 
 echo "== 1/3 agent sandbox ($IMAGE)"
-docker run -d --name e2e-agent --add-host host.docker.internal:host-gateway \
+docker run -d --name "$CTR" --add-host host.docker.internal:host-gateway \
   -w "$WORKDIR" "$IMAGE" sleep infinity >/dev/null
-docker exec e2e-agent mkdir -p "$WORKDIR" /bundle /logs
+docker exec "$CTR" mkdir -p "$WORKDIR" /bundle /logs
 if [ "$MODE" = oracle ]; then
-  docker cp "$TASK/solution" e2e-agent:/solution
-  docker exec e2e-agent sh /solution/solve.sh
+  docker cp "$TASK/solution" $CTR:/solution
+  docker exec "$CTR" sh /solution/solve.sh
 else
-  docker cp "$AGENT" e2e-agent:/bundle/baseline-agent
-  docker cp "$TASK/instruction.md" e2e-agent:/tmp/problem_statement.md
-  docker exec -w /bundle/baseline-agent e2e-agent sh setup.sh
-  docker exec -e MODEL_API_KEY="$KEY" e2e-agent python3 /bundle/baseline-agent/run_agent.py \
+  docker cp "$AGENT" $CTR:/bundle/baseline-agent
+  docker cp "$TASK/instruction.md" $CTR:/tmp/problem_statement.md
+  docker exec -w /bundle/baseline-agent "$CTR" sh setup.sh
+  docker exec -e MODEL_API_KEY="$KEY" "$CTR" python3 /bundle/baseline-agent/run_agent.py \
     /tmp/problem_statement.md --task-id "$(basename "$TASK")" --model "$MODEL" --base-url "$BASE_URL" \
     || echo "!! agent exited non-zero (grading anyway)"
-  docker cp e2e-agent:/logs/baseline-agent/. "$OUT/agent-logs/" || true
+  docker cp $CTR:/logs/baseline-agent/. "$OUT/agent-logs/" || true
 fi
 
 echo "== 2/3 copy declared artifacts out of the agent sandbox"
 for path in $(sed -n 's/^artifacts *= *\[\(.*\)\]/\1/p' "$TASK/task.toml" | tr -d '" ' | tr ',' ' '); do
   mkdir -p "$OUT/artifacts$(dirname "$path")"
-  docker cp "e2e-agent:$path" "$OUT/artifacts$path" 2>/dev/null || echo "   (missing: $path)"
+  docker cp "$CTR:$path" "$OUT/artifacts$path" 2>/dev/null || echo "   (missing: $path)"
 done
-docker rm -f e2e-agent >/dev/null
+docker rm -f "$CTR" >/dev/null
 
 echo "== 3/3 separate grader sandbox (no network, built from tests/Dockerfile)"
-docker build -q -t e2e-verifier "$TASK/tests" >/dev/null
+docker build -q -t "$VERIFIER_IMAGE" "$TASK/tests" >/dev/null
 docker run --rm --network none -v "$OUT/artifacts/app:/app:ro" -v "$OUT/verifier:/logs/verifier" \
-  e2e-verifier sh /tests/test.sh
+  "$VERIFIER_IMAGE" sh /tests/test.sh
 
 echo "== reward: $(cat "$OUT/verifier/reward.json")"
 echo "== details: ${OUT#$ROOT/}/verifier/details.json   agent logs: ${OUT#$ROOT/}/agent-logs/"
