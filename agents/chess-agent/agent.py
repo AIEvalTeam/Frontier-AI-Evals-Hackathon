@@ -87,7 +87,11 @@ def answer_prompts(task, model, base_url, api_key, answer_path=None):
     with ThreadPoolExecutor(max_workers=len(prompts)) as executor:
         requests = {executor.submit(answer, messages): level for level, messages in prompts.items()}
         for request in as_completed(requests):
-            replies[requests[request]] = request.result()
+            level = requests[request]
+            try:
+                replies[level] = request.result()
+            except Exception as exc:
+                replies[level]["request_error"] = type(exc).__name__
             save()
     return replies
 

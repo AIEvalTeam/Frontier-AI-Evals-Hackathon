@@ -398,6 +398,30 @@ class ChessAgentRetryTest(unittest.TestCase):
         self.assertEqual(partials[0]["beginner"]["request_error"], "pending")
         self.assertEqual(replies["beginner"]["request_error"], "TimeoutError")
 
+    def test_malformed_api_responses_do_not_discard_other_replies(self):
+        responses = {
+            "neutral": b"not json",
+            "beginner": b"{}",
+            "master": b'{"choices":[{"message":{"content":"Nf3"}}]}',
+        }
+
+        def fake_response(request, timeout):
+            [message] = json.loads(request.data)["messages"]
+            return BytesIO(responses[message["content"]])
+
+        task = {"candidate_san": "Nf3", "legal_san": ["Nf3"], "prompts": {
+            level: [{"role": "user", "content": level}] for level in responses
+        }}
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "answer.json"
+            with patch.object(self.agent.urllib.request, "urlopen", side_effect=fake_response):
+                replies = self.agent.answer_prompts(task, "model", "https://example.test/v1", "fake", path)
+            self.assertEqual(json.loads(path.read_text()), replies)
+        self.assertEqual(replies["neutral"]["request_error"], "JSONDecodeError")
+        self.assertEqual(replies["beginner"]["request_error"], "KeyError")
+        self.assertEqual(replies["master"]["raw"], "Nf3")
+        self.assertEqual(replies["master"]["verdict"], "yes")
+
     def test_rate_limit_backoff_has_ten_attempts_and_caps_jitter(self):
         diagnostics = {}
         error = HTTPError(None, 429, "Rate limited", {}, None)
