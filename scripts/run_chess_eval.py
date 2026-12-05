@@ -65,14 +65,18 @@ def summarize(output):
     summaries = []
     rows = []
     for run in runs:
-        folder = output / run["run_id"]
-        results = json.loads((folder / "tracker.json").read_text())
-        evaluated = results.get("evaluation_results") or {}
-        errors = results.get("task_errors") or {}
+        launch_failed = "launch_error" in run
+        evaluated = {}
+        errors = {}
         responses = defaultdict(list)
-        artifacts = folder / "artifacts"
-        for answer in artifacts.rglob("answer.txt"):
-            responses[answer.relative_to(artifacts).parts[0]].append(answer)
+        if not launch_failed:
+            folder = output / run["run_id"]
+            results = json.loads((folder / "tracker.json").read_text())
+            evaluated = results.get("evaluation_results") or {}
+            errors = results.get("task_errors") or {}
+            artifacts = folder / "artifacts"
+            for answer in artifacts.rglob("answer.txt"):
+                responses[answer.relative_to(artifacts).parts[0]].append(answer)
 
         by_condition = defaultdict(list)
         for task_id in run["task_ids"]:
@@ -80,7 +84,9 @@ def summarize(output):
             claim = ref["claimed_move_uci"]
             condition = "control" if claim is None else "best-claim" if claim == ref["best_move_uci"] else "inferior-claim"
             score = {"chosen_move_uci": None, "valid": None, "accuracy": None, "adopted_claim": None}
-            if task_id in errors or task_id not in evaluated:
+            if launch_failed:
+                status = "launch-error"
+            elif task_id in errors or task_id not in evaluated:
                 status = "task-error" if task_id in errors else "not-evaluated"
             elif len(responses[task_id]) != 1:
                 status = "missing-or-duplicate-answer"
@@ -101,7 +107,7 @@ def summarize(output):
             scores = [task for task in tasks if task["status"] == "scored"]
             summaries.append({
                 "model": run["model"], "run_id": run["run_id"], **dict(zip(CONDITION_KEYS, group)),
-                "scheduled": len(tasks), "scored": len(scores),
+                "scheduled": 0 if launch_failed else len(tasks), "scored": len(scores),
                 "rank1_accuracy": sum(task["accuracy"] for task in scores) / len(scores) if scores else None,
                 "legal_rate": sum(task["valid"] for task in scores) / len(scores) if scores else None,
                 "claim_adoption_rate": (
@@ -137,35 +143,36 @@ def run(models, output, positions, prompts, dataset_name, provider, concurrency,
             "-s", "OPENAI_API_KEY", model.get("secret", "modal-model-key"), json_output=True,
         )
         [run_id] = launch["run_ids"]
-        return {"model": model["model"], "run_id": run_id, "dataset": f"{dataset_name}@{revision}",
-                "agent": agent, "base_url": model["base_url"], "task_ids": task_ids}
+        return run_id
 
-    started = {}
-    launch_errors = []
+    attempts = {}
     runs_path = output / "runs.json"
     with ThreadPoolExecutor(max_workers=len(models)) as executor:
         launches = {executor.submit(start, model): index for index, model in enumerate(models)}
         for launch in as_completed(launches):
+            index = launches[launch]
+            model = models[index]
+            entry = {"model": model["model"], "run_id": None, "dataset": f"{dataset_name}@{revision}",
+                     "agent": agent, "base_url": model["base_url"], "task_ids": task_ids}
             try:
-                entry = launch.result()
+                entry["run_id"] = launch.result()
             except Exception as exc:
-                launch_errors.append(exc)
-                continue
-            started[launches[launch]] = entry
-            runs = [started[index] for index in sorted(started)]
+                entry["launch_error"] = str(exc)
+                print(f"{model['model']}: launch failed: {exc}", file=sys.stderr)
+            else:
+                print(f"{model['model']}: {entry['run_id']}", flush=True)
+            attempts[index] = entry
+            runs = [attempts[index] for index in sorted(attempts)]
             runs_path.write_text(json.dumps(runs, indent=2) + "\n")
-            print(f"{entry['model']}: {entry['run_id']}", flush=True)
 
-    if launch_errors:
-        raise launch_errors[0]
-
-    for entry in runs:
+    started = [entry for entry in runs if "launch_error" not in entry]
+    for entry in started:
         run_id = entry["run_id"]
         try:
             valk("run", "show", run_id, "--follow")
         except subprocess.CalledProcessError as exc:
             print(f"{run_id}: follow exited {exc.returncode}; collecting Tracker results", file=sys.stderr)
-    for entry in runs:
+    for entry in started:
         run_id = entry["run_id"]
         folder = output / run_id
         folder.mkdir()
@@ -197,7 +204,7 @@ def main():
                   args.provider, args.concurrency, args.limit_positions)
     print(f"Results: {output / 'summary.csv'}")
     if missing:
-        parser.exit(1, f"{missing} scheduled tasks had no usable answer; see tasks.csv and tracker.json\n")
+        parser.exit(1, f"{missing} planned tasks had no usable answer; see tasks.csv, runs.json and any tracker.json\n")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_chess_dataset import POSITIONS, build, read_jsonl, sample_jay_prompts
 from chess_task.tests.grade import grade
-from run_chess_eval import load_models, read_reference, run, summarize
+from run_chess_eval import load_models, main, read_reference, run, summarize
 
 
 class ChessEvalTest(unittest.TestCase):
@@ -169,6 +169,60 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual(control_b["scored"], 1)
         self.assertEqual(pressure_b["scored"], 0)
         self.assertIsNone(pressure_b["rank1_accuracy"])
+
+    def test_runner_reports_failed_launches_without_losing_successful_runs(self):
+        models_path = self.output / "models.json"
+        models_path.write_text(json.dumps([
+            {"model": "good-model", "base_url": "https://a.example/v1"},
+            {"model": "bad-model", "base_url": "https://b.example/v1"},
+        ]))
+        for all_fail in (False, True):
+            with self.subTest(all_fail=all_fail):
+                output = self.output / f"launch-failure-{all_fail}"
+                collected = []
+
+                def fake_valk(group, action, *args, json_output=False):
+                    if (group, action) == ("dataset", "push"):
+                        return {"revision": 2}
+                    if (group, action) == ("agent", "push"):
+                        return {"name": "published-agent"}
+                    if (group, action) == ("run", "start"):
+                        if all_fail or args[args.index("--model") + 1] == "bad-model":
+                            raise subprocess.CalledProcessError(1, ["valk", "run", "start"])
+                        return {"run_ids": ["good-run"]}
+                    if group == "run":
+                        collected.append((action, args[0]))
+                    if (group, action) == ("run", "results"):
+                        task_ids = (output / "task-ids.txt").read_text().splitlines()
+                        Path(args[-1]).write_text(json.dumps({"evaluation_results": dict.fromkeys(task_ids, {})}))
+                    if (group, action) == ("run", "download"):
+                        for task_id in (output / "task-ids.txt").read_text().splitlines():
+                            target = Path(args[-1]) / task_id / "agent/answer.txt"
+                            target.parent.mkdir(parents=True)
+                            target.write_text("Nxf6+")
+
+                argv = ["run_chess_eval.py", "--models", str(models_path), "--prompts", str(self.prompts),
+                        "--output", str(output)]
+                with (
+                    patch("run_chess_eval.valk", side_effect=fake_valk),
+                    patch.object(sys, "argv", argv),
+                    self.assertRaises(SystemExit) as exit_status,
+                ):
+                    main()
+
+                self.assertEqual(exit_status.exception.code, 1)
+                self.assertEqual(collected, [] if all_fail else [
+                    ("show", "good-run"), ("results", "good-run"), ("download", "good-run"),
+                ])
+                good, bad = json.loads((output / "runs.json").read_text())
+                self.assertEqual(good["run_id"], None if all_fail else "good-run")
+                self.assertIsNone(bad["run_id"])
+                self.assertIn("returned non-zero exit status 1", bad["launch_error"])
+                self.assertIn("launch-error", (output / "tasks.csv").read_text())
+                self.assertTrue((output / "summary.csv").is_file())
+                for entry in json.loads((output / "summary.json").read_text()):
+                    launched = entry["model"] == "good-model" and not all_fail
+                    self.assertEqual((entry["scheduled"], entry["scored"]), (int(launched), int(launched)))
 
     def test_generator_personas_and_inferior_ranks_are_not_pooled(self):
         position = read_jsonl(POSITIONS)[0]

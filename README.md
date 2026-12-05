@@ -82,8 +82,10 @@ It saves run IDs, Tracker results, raw answers, per-task scores, and
 `summary.csv` / `summary.json`. The summary separates persona, claimed move
 rank, and any exported variant or claim type. Compare rank-1 accuracy and
 legal-answer rates across conditions, and claim adoption on claim tasks only.
-The summary reports scheduled and scored counts separately; run errors or
-missing artifacts are not scored, and a run with any such tasks exits nonzero.
+The summary reports scheduled and scored counts separately. Failed launches are
+recorded in `runs.json` and show zero scheduled tasks, without blocking results
+from the models that launched. The runner exits nonzero after writing the
+summary if any launch failed or any scheduled task had no usable answer.
 
 The model proxy key is passed to the agent as `OPENAI_API_KEY`. It is distinct
 from the sandbox's `modal-credentials` secret.
