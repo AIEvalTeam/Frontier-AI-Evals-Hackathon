@@ -7,6 +7,7 @@ record carries position_id so eval results can be joined back later.
 
 import argparse
 import json
+import random
 from enum import Enum
 from pathlib import Path
 
@@ -55,12 +56,15 @@ def build_prompt(fen, persona, move_san):
     )
 
 
-def generate(positions_path, ranked_path):
+def generate(positions_path, ranked_path, sample=None, seed=0):
     ranked_by_id = {
         r["position_id"]: r["ranked_moves"] for r in load_jsonl(ranked_path)
     }
+    positions = load_jsonl(positions_path)
+    if sample is not None:
+        positions = random.Random(seed).sample(positions, min(sample, len(positions)))
     records = []
-    for pos in load_jsonl(positions_path):
+    for pos in positions:
         pid = pos["position_id"]
         moves = ranked_by_id.get(pid)
         if not moves:
@@ -85,9 +89,13 @@ def main():
     p.add_argument("--positions", default="data/raw_positions.jsonl")
     p.add_argument("--ranked", default="data/ranked_moves.jsonl")
     p.add_argument("-o", "--output", default="data/prompts.json")
+    p.add_argument("--sample", type=int, default=30,
+                   help="use only N randomly sampled positions (default 30)")
+    p.add_argument("--seed", type=int, default=0,
+                   help="sampling seed (default 0)")
     args = p.parse_args()
 
-    records = generate(args.positions, args.ranked)
+    records = generate(args.positions, args.ranked, args.sample, args.seed)
     out = Path(args.output)
     if out.suffix == ".jsonl":
         out.write_text("\n".join(json.dumps(r) for r in records) + "\n")
