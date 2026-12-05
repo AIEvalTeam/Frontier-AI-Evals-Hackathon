@@ -193,7 +193,9 @@ def test_main_plain_csv_and_max_rows(tmp_path):
     src = tmp_path / "puzzles.csv"
     src.write_bytes(_write_csv(synthetic_rows()))
     out = tmp_path / "raw.jsonl"
-    sp.main(["--source", str(src), "-o", str(out), "-n", "3", "--max-rows", "4"])
+    code = sp.main(["--source", str(src), "-o", str(out), "-n", "3", "--max-rows", "4",
+                    "--allow-partial"])
+    assert code == 1
     records = [json.loads(line) for line in out.read_text().splitlines()]
     # Only the first 4 rows (all in the lowest band) were read.
     assert [r["difficulty_band"] for r in records] == ["800-1200"]
@@ -212,3 +214,13 @@ def test_overlapping_bands_are_rejected():
         sp.sample_positions([], num_positions=2, bands=[sp.Band(800, 2000), sp.Band(1400, 1800)])
     with pytest.raises(SystemExit):
         sp.main(["--band", "800-1200", "--band", "1200-1600", "--source", "unused.csv"])
+
+
+def test_shortfall_does_not_overwrite_existing_output(tmp_path):
+    src = tmp_path / "puzzles.csv"
+    src.write_bytes(_write_csv(synthetic_rows()))
+    out = tmp_path / "raw.jsonl"
+    out.write_text("existing\n")
+    code = sp.main(["--source", str(src), "-o", str(out), "-n", "3", "--max-rows", "4"])
+    assert code == 1
+    assert out.read_text() == "existing\n"

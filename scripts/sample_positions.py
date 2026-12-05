@@ -22,6 +22,7 @@ import heapq
 import io
 import json
 import logging
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -315,11 +316,13 @@ def iter_rows(source: str) -> Iterator[dict]:
 
 def write_jsonl(positions: Iterable[Position], output: Path) -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
+    tmp = output.with_name(output.name + ".tmp")
     count = 0
-    with output.open("w", encoding="utf-8") as fh:
+    with tmp.open("w", encoding="utf-8") as fh:
         for position in positions:
             fh.write(json.dumps(position.to_record(), ensure_ascii=False) + "\n")
             count += 1
+    os.replace(tmp, output)
     return count
 
 
@@ -347,6 +350,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
                         help="rating band LOW-HIGH, inclusive; repeatable (default: 800-1200 1400-1800 2000-2400)")
     parser.add_argument("--max-rows", type=int, default=None,
                         help="stop after reading this many CSV rows (for quick smoke tests)")
+    parser.add_argument("--allow-partial", action="store_true",
+                        help="write the output even if some band has fewer positions than requested")
     parser.add_argument("-v", "--verbose", action="store_true")
     return parser
 
@@ -367,9 +372,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         bands=bands,
         max_rows=args.max_rows,
     )
+    short = len(positions) < args.num_positions
+    if short and not args.allow_partial:
+        log.error("only %d of %d positions sampled; not writing %s (use --allow-partial to write anyway)",
+                  len(positions), args.num_positions, args.output)
+        return 1
     count = write_jsonl(positions, args.output)
     log.info("wrote %d positions to %s", count, args.output)
-    return 0 if count == args.num_positions else 1
+    return 1 if short else 0
 
 
 if __name__ == "__main__":

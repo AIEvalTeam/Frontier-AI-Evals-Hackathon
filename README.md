@@ -44,8 +44,9 @@ python3 scripts/sample_positions.py --band 1000-1400 --band 1800-2200
 ```
 
 The default run streams the whole ~300 MB file, because every puzzle in a band must be
-seen for the sample to be reproducible. The script exits non-zero if a band has fewer
-positions than requested.
+seen for the sample to be reproducible. If a band has fewer positions than requested, the
+script exits non-zero and leaves the output file untouched; pass `--allow-partial` to write
+the partial sample anyway. Bands passed with `--band` must not overlap.
 
 ### Output: `data/raw_positions.jsonl`
 
