@@ -135,6 +135,8 @@ def build_position(row: dict, band: Band) -> Position | None:
     board.push(setup_move)
     if not board.is_valid() or board.is_game_over():
         return None
+    if board.legal_moves.count() < 5:
+        return None
     fen = board.fen()
 
     probe = board.copy(stack=False)

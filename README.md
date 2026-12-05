@@ -16,6 +16,7 @@ What it does:
   smallest keys, so the sample depends only on `--seed` and the dataset contents.
 - Drops invalid puzzles (bad FEN, illegal setup or solution moves, game already over) and
   duplicates (same puzzle id, or the same position ignoring move counters).
+- Keeps only solver positions with at least five legal moves, counted after the setup move.
 
 ### Setup
 
@@ -133,10 +134,21 @@ input order. This command incurs Modal usage; it is not part of the tests.
   mate distances mean that side can force mate and negative distances mean
   it is getting mated. Mate scores have no centipawn value; loss is null
   whenever the candidate or best move is mate-scored.
-- `best_move` and `second_best_move` are UCI references into `candidates` or
+- `best_move`, `second_best_move`, and `third_best_move` are UCI references into `candidates` or
   null. `plausible_inferior_moves` (75–150 cp loss inclusive), `blunders`
   (at least 250 cp loss), and `mate_moves` are lists of candidate UCI
   references. Move classifications use the recheck, not the screening score.
+- `engine_analysis.move_ranks` maps `"1"`, `"2"`, and `"3"` to the top three
+  engine moves and `"4"` to a distinct mistake/blunder outside those three.
+  Each entry includes UCI, SAN, score, mate distance, and centipawn loss.
+  Rank 4 selects the highest-ranked remaining move in the existing mistake
+  (75–150 cp) or blunder (at least 250 cp) categories. If none exists, a move
+  allowing forced mate can be used when the best move avoids forced mate;
+  it is labeled `category: "blunder"` without
+  assigning a centipawn loss. Rank 4 is a choice label, not an engine ranking.
+  Unavailable ranks are omitted. The current curated dataset retains 207
+  positions with at least one centipawn-classified mistake/blunder, with four
+  distinct choices in every row; the full candidate analysis is also retained.
 - `flags`, `ambiguous` and `suitable` let consumers filter rows. Tied best
   scores, a changed best move, and differing recheck depths mark ambiguous
   rows; invalid/terminal boards, invalid engine lines, forced-mate best

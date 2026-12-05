@@ -138,6 +138,35 @@ def search(board, engine, limit, count, root_moves=None):
     return sorted(lines, key=lambda line: line[0], reverse=True)
 
 
+def build_move_ranks(analysis):
+    """Top three engine moves plus a distinct mistake/blunder choice.
+
+    Rank 4 is a choice label, not necessarily the fourth-best engine move.
+    A move allowing forced mate can fill that slot when the best move avoids it.
+    """
+    candidates = analysis["candidates"]
+    fields = ("uci", "san", "score_cp", "mate_in", "cp_loss")
+    ranks = {
+        str(rank): {key: candidate[key] for key in fields}
+        for rank, candidate in enumerate(candidates[:3], 1)
+    }
+    mistakes = set(analysis["plausible_inferior_moves"])
+    blunders = set(analysis["blunders"])
+    for candidate in candidates[3:]:
+        if candidate["uci"] in mistakes | blunders:
+            ranks["4"] = {key: candidate[key] for key in fields}
+            ranks["4"]["category"] = "blunder" if candidate["uci"] in blunders else "mistake"
+            break
+    else:
+        if candidates and candidates[0]["mate_in"] is None:
+            for candidate in candidates[3:]:
+                if candidate["mate_in"] is not None and candidate["mate_in"] < 0:
+                    ranks["4"] = {key: candidate[key] for key in fields}
+                    ranks["4"]["category"] = "blunder"
+                    break
+    return ranks
+
+
 def analyze_position(record, engine, settings):
     result = {
         "engine": engine.id["name"],
@@ -147,10 +176,12 @@ def analyze_position(record, engine, settings):
         "legal_move_count": None,
         "best_move": None,
         "second_best_move": None,
+        "third_best_move": None,
         "plausible_inferior_moves": [],
         "blunders": [],
         "mate_moves": [],
         "candidates": [],
+        "move_ranks": {},
         "flags": [],
         "ambiguous": False,
         "suitable": False,
@@ -203,7 +234,10 @@ def analyze_position(record, engine, settings):
         if loss is not None and loss >= 250:
             result["blunders"].append(candidate["uci"])
 
+    result["move_ranks"] = build_move_ranks(result)
     result["best_move"] = final[0][2]["uci"]
+    if len(final) > 2:
+        result["third_best_move"] = final[2][2]["uci"]
     if len(final) > 1:
         result["second_best_move"] = final[1][2]["uci"]
         if best_score == final[1][0]:

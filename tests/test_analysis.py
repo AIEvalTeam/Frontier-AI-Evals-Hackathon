@@ -49,6 +49,11 @@ def test_final_search_changes_ranking_and_normalizes_to_black():
     assert analysis["side_to_move"] == "black"
     assert analysis["best_move"] == "e7e5"
     assert analysis["second_best_move"] == "c7c5"
+    assert analysis["third_best_move"] == "e7e6"
+    assert [analysis["move_ranks"][str(rank)]["uci"] for rank in range(1, 5)] == [
+        "e7e5", "c7c5", "e7e6", "g7g5",
+    ]
+    assert analysis["move_ranks"]["4"]["category"] == "blunder"
     assert analysis["plausible_inferior_moves"] == ["c7c5", "e7e6"]
     assert analysis["blunders"] == ["g7g5"]
     assert [c["cp_loss"] for c in analysis["candidates"]] == [0, 75, 150, 151, 249, 250]
@@ -62,6 +67,26 @@ def test_final_search_changes_ranking_and_normalizes_to_black():
     assert first.args[1].depth == 10 and first.kwargs["multipv"] == 6
     assert second.args[1].depth == 14
     assert second.kwargs["root_moves"] == [info["pv"][0] for info in screen]
+
+
+def test_rank_four_uses_distinct_forced_mate_when_scored_blunder_is_in_top_three():
+    lines = [
+        line("e7e5", score=chess.engine.Cp(500), pov=chess.BLACK),
+        line("c7c5", score=chess.engine.Cp(0), pov=chess.BLACK),
+        line("e7e6", score=chess.engine.Mate(-6), pov=chess.BLACK),
+        line("c7c6", score=chess.engine.Mate(-2), pov=chess.BLACK),
+        line("g7g5", score=chess.engine.Mate(-1), pov=chess.BLACK),
+    ]
+    analysis = analyze_position(
+        {"fen": BLACK_FEN}, engine_with(lines, lines), SearchSettings(multipv=5)
+    )["engine_analysis"]
+    ranks = analysis["move_ranks"]
+    assert len({entry["uci"] for entry in ranks.values()}) == 4
+    assert ranks["4"]["uci"] == "c7c6"
+    assert ranks["4"]["category"] == "blunder"
+    assert ranks["4"]["mate_in"] == -2
+    assert ranks["4"]["cp_loss"] is None
+    assert analysis["blunders"] == ["c7c5"]
 
 
 @pytest.mark.parametrize("forced", [True, False])
@@ -164,6 +189,7 @@ def test_node_cutoff_without_complete_iteration_keeps_exact_subset():
 
     assert [c["uci"] for c in analysis["candidates"]] == ["e7e5"]
     assert "incomplete_engine_lines" in analysis["flags"]
+    assert analysis["third_best_move"] is None
     assert not analysis["suitable"]
     assert engine.analysis.call_args.kwargs["root_moves"] == [chess.Move.from_uci("e7e5")]
 
