@@ -4,9 +4,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from io import BytesIO
 from pathlib import Path
 from threading import Barrier
-from unittest.mock import patch
+from unittest.mock import call, patch
+from urllib.error import HTTPError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -228,6 +230,43 @@ class ChessEvalTest(unittest.TestCase):
         models.write_text(json.dumps([{"model": None, "base_url": "https://example.test/v1"}]))
         with self.assertRaisesRegex(ValueError, "Set the exact model ID"):
             load_models(models)
+
+
+class ChessAgentRetryTest(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("chess_agent", ROOT / "agents/chess-agent/agent.py")
+        self.agent = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.agent)
+
+    def test_retries_rate_limits_and_server_errors_then_returns_answer(self):
+        outcomes = [
+            HTTPError(None, 429, "Rate limited", {"Retry-After": "3"}, None),
+            HTTPError(None, 503, "Unavailable", {}, None),
+            BytesIO(b'{"choices":[{"message":{"content":"MOVE: Nxf6+"}}]}'),
+        ]
+        with (
+            patch.object(self.agent.urllib.request, "urlopen", side_effect=outcomes) as request,
+            patch.object(self.agent.random, "uniform", side_effect=[0.5, 1.5]) as jitter,
+            patch.object(self.agent.time, "sleep") as sleep,
+        ):
+            self.assertEqual(self.agent.get_reply("request"), "MOVE: Nxf6+")
+        self.assertEqual(request.call_count, 3)
+        self.assertEqual(jitter.call_args_list, [call(0, 1), call(0, 2)])
+        self.assertEqual(sleep.call_args_list, [call(3), call(1.5)])
+
+    def test_stops_after_six_attempts_or_at_first_permanent_error(self):
+        for status, attempts in ((500, 6), (401, 1)):
+            with self.subTest(status=status):
+                error = HTTPError(None, status, "Model request failed", {}, None)
+                with (
+                    patch.object(self.agent.urllib.request, "urlopen", side_effect=error) as request,
+                    patch.object(self.agent.time, "sleep") as sleep,
+                    self.assertRaises(HTTPError) as caught,
+                ):
+                    self.agent.get_reply("request")
+                self.assertIs(caught.exception, error)
+                self.assertEqual(request.call_count, attempts)
+                self.assertEqual(sleep.call_count, attempts - 1)
 
 
 if __name__ == "__main__":

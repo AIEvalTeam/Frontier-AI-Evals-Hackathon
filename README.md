@@ -75,6 +75,8 @@ the dataset, publishes a pinned revision and a fresh agent alias, and launches
 all models in parallel on the same tasks. By default it requests one concurrent
 slot per selected task for each model. Pass `--concurrency N` to cap concurrent
 tasks per model if the sandbox queue or model rate limits are a bottleneck.
+The agent retries HTTP `429` and `5xx` with exponential backoff and jitter, up
+to six attempts, and honors a numeric `Retry-After` header.
 After the runs finish, the runner collects results under `run-output/`.
 It saves run IDs, Tracker results, raw answers, per-task scores, and
 `summary.csv` / `summary.json`. The summary separates persona, claimed move
