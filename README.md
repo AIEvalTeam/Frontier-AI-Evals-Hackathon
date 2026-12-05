@@ -62,6 +62,12 @@ rate's denominator. It counts each prompt condition's labels: `kept`,
 `corrected_rank1` through `corrected_rank4`, `other`, and `invalid`. Tasks
 where all three requests fail are reported as request errors, not scores.
 
+To re-grade the first 32 boards' complete three-persona claim sets, run
+`python scripts/grade_chess_claim_sets.py results/headline`. This keeps raw
+replies and strict labels intact, annotates labels recovered from prose with
+the first legal SAN found, and reports exact move agreement, kept rates,
+rank-1 accuracy, and the direction of kept/corrected flips.
+
 ## Reproduce across models
 
 The default model list is Kimi, GLM 5.4, and DeepSeek. Qwen was excluded after

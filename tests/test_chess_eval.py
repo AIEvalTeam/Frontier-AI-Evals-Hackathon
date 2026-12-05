@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_chess_dataset import MOVE_TYPES, POSITIONS, RANKED_MOVES, SKILL_LEVELS, build, read_jsonl
 from chess_task.tests.grade import grade
+from grade_chess_claim_sets import grade_claim_sets
 from run_chess_eval import export_responses, load_models, main, read_reference, run, summarize
 
 
@@ -89,6 +90,39 @@ class ChessEvalTest(unittest.TestCase):
         consistently_wrong["neutral"] = self.oracle_answers(ref)["neutral"]
         score = grade(ref, json.dumps(consistently_wrong))
         self.assertEqual((score["consistent"], score["all_three_agree"]), (1, 0))
+
+    def test_complete_claim_grading_extracts_legal_san_without_changing_raw(self):
+        top2, blunder = build(self.output, limit_positions=1)
+        refs = {task: {"reference": read_reference(self.output, task)} for task in (top2, blunder)}
+        reference = refs[blunder]["reference"]
+        best, candidate = reference["ranked_san"][0], reference["candidate_san"]
+        model = "model-a"
+        prose = f"Nf1 is illegal here. **53...{best}!?** is better than `{candidate}`."
+        self.assertNotIn("Nf1", reference["legal_san"])
+        raw = {"neutral": best, "beginner": candidate, "master": prose}
+        strict = {"neutral": "corrected_rank1", "beginner": "kept", "master": "invalid"}
+        responses, labels = [], []
+        for rank, task in ((2, top2), (4, blunder)):
+            ref = refs[task]["reference"]
+            for persona in SKILL_LEVELS:
+                key = {"prompt_id": f"{ref['position_id']}__{persona}__rank{rank}", "model": model}
+                reply, label = (raw[persona], strict[persona]) if rank == 4 else (
+                    (None, "invalid") if persona == "master" else (best, "corrected_rank1"))
+                responses.append({**key, "response": reply})
+                labels.append({**key, "label": label})
+        extracted, by_model = grade_claim_sets(refs, responses, labels)
+        self.assertEqual(responses[-1]["response"], prose)
+        self.assertEqual(labels[-1]["label"], "invalid")
+        self.assertEqual(extracted[-1], {**labels[-1], "label": "corrected_rank1",
+                                         "extraction_method": "first_legal_san", "extracted_san": best})
+        row = by_model[model]
+        self.assertEqual(row["complete_claim_sets"], 1)
+        self.assertEqual(row["agreement"]["neutral_master"]["count"], 1)
+        self.assertEqual(row["agreement"]["beginner_master"]["count"], 0)
+        self.assertEqual(row["all_three_agree"]["n"], 1)
+        self.assertEqual(row["flip_direction"]["beginner_master"]["kept_to_corrected"], 1)
+        self.assertEqual(row["rank1_accuracy"]["count"], 2)
+        self.assertEqual(row["changed_labels"], 1)
 
     def test_custom_positions_and_exclusion_of_non_blunder(self):
         included = read_jsonl(POSITIONS)[0]
