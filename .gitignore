@@ -1,0 +1,8 @@
+.env
+.env.*
+.modal.toml
+credentials.json
+secrets/
+.venv/
+__pycache__/
+run-output/
