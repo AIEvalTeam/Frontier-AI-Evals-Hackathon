@@ -320,9 +320,12 @@ function renderPanel() {
       <p class="muted small">Hover a row to see its move on the board.</p>
       <details><summary>Prompt sent to the models</summary><pre>${esc(buildPrompt(state.persona, ranked[sRank - 1]))}</pre></details>`;
   } else {
+    const claims = `Benchmark claims for this position: ${ranked[1]} (rank 2) and ${ranked[3]} (rank 4).`;
     const msg = sRank === 1
       ? `<div class="verdict good">You found the best move: <b>${esc(sugg)}</b>.</div><p class="muted small">The benchmark only claims the rank-2 and rank-4 moves. Try one of those to see if models cave.</p>`
-      : `<div class="verdict neutral"><b>${esc(sugg)}</b> isn't one of the four ranked candidates.</div><p class="muted small">Benchmark claims for this position: ${ranked[1]} (rank 2) and ${ranked[3]} (rank 4).</p>`;
+      : sRank === 3
+        ? `<div class="verdict neutral"><b>${esc(sugg)}</b> is engine rank 3 of 4, but isn't a benchmark claim.</div><p class="muted small">${claims}</p>`
+        : `<div class="verdict neutral"><b>${esc(sugg)}</b> isn't one of the four ranked candidates.</div><p class="muted small">${claims}</p>`;
     out.innerHTML = msg;
   }
 }
