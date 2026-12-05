@@ -58,6 +58,7 @@ from the model-run JSONL (`{prompt_id, model, response}`); grading happens in th
 
 ```bash
 .venv/bin/python web/scripts/build_data.py --results path/to/responses.jsonl
+.venv/bin/python web/scripts/build_data.py --results-dir results/headline
 ```
 
 ## Chess eval: where things live
