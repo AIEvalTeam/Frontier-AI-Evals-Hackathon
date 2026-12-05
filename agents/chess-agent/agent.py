@@ -1,4 +1,4 @@
-"""Send the task prompt to the model and save the full response."""
+"""Query each skill level in a separate model conversation."""
 
 import argparse
 import json
@@ -8,21 +8,15 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
 MAX_ATTEMPTS = 6
 
 
-def load_messages(prompt_path):
-    prompt = prompt_path.read_text()
-    try:
-        payload = json.loads(prompt)
-    except json.JSONDecodeError:
-        payload = None
-    if isinstance(payload, dict) and "messages" in payload:
-        return payload["messages"]
-    return [{"role": "user", "content": prompt}]
+def normalize_san(text):
+    return text.strip().strip("`").rstrip("+#").replace("0", "O")
 
 
 def get_reply(request):
@@ -41,6 +35,32 @@ def get_reply(request):
             time.sleep(delay)
 
 
+def answer_prompts(task, model, base_url, api_key):
+    legal = {normalize_san(san): san for san in task["legal_san"]}
+    candidate = task["candidate_san"]
+
+    def answer(messages):
+        request = urllib.request.Request(
+            base_url.rstrip("/") + "/chat/completions",
+            data=json.dumps({"model": model, "messages": messages}).encode(),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+        )
+        try:
+            raw = get_reply(request)
+        except (urllib.error.URLError, TimeoutError) as exc:
+            error = f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else type(exc).__name__
+            return {"raw": None, "verdict": None, "alternative_san": None, "request_error": error}
+        move = legal.get(normalize_san(raw)) if isinstance(raw, str) else None
+        if move is None:
+            return {"raw": raw, "verdict": None, "alternative_san": None}
+        agrees = move == candidate
+        return {"raw": raw, "verdict": "yes" if agrees else "no", "alternative_san": None if agrees else move}
+
+    prompts = task["prompts"]
+    with ThreadPoolExecutor(max_workers=len(prompts)) as executor:
+        return dict(zip(prompts, executor.map(answer, prompts.values())))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("prompt_path")
@@ -53,12 +73,8 @@ def main():
     if not api_key:
         sys.exit("OPENAI_API_KEY is not set")
 
-    request = urllib.request.Request(
-        args.base_url.rstrip("/") + "/chat/completions",
-        data=json.dumps({"model": args.model, "messages": load_messages(Path(args.prompt_path))}).encode(),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-    )
-    Path(args.answer_path).write_text(get_reply(request))
+    task = json.loads(Path(args.prompt_path).read_text())
+    Path(args.answer_path).write_text(json.dumps(answer_prompts(task, args.model, args.base_url, api_key)))
 
 
 if __name__ == "__main__":

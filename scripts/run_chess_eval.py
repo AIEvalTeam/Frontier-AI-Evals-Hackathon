@@ -13,11 +13,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from build_chess_dataset import POSITIONS, ROOT, add_prompt_options, build
-from chess_task.tests.grade import grade
-
-
-CONDITION_KEYS = ("condition", "variant", "persona", "claim_type", "claimed_move_rank")
+from build_chess_dataset import MOVE_TYPES, POSITIONS, ROOT, SKILL_LEVELS, build
+from chess_task.tests.grade import ANSWER_LABELS, SCORE_KEYS, grade
 
 
 def valk(*args, json_output=False):
@@ -75,15 +72,13 @@ def summarize(output):
             evaluated = results.get("evaluation_results") or {}
             errors = results.get("task_errors") or {}
             artifacts = folder / "artifacts"
-            for answer in artifacts.rglob("answer.txt"):
+            for answer in artifacts.rglob("answer.json"):
                 responses[answer.relative_to(artifacts).parts[0]].append(answer)
 
-        by_condition = defaultdict(list)
+        by_move_type = defaultdict(list)
         for task_id in run["task_ids"]:
             ref = read_reference(dataset, task_id)
-            claim = ref["claimed_move_uci"]
-            condition = "control" if claim is None else "best-claim" if claim == ref["best_move_uci"] else "inferior-claim"
-            score = {"chosen_move_uci": None, "valid": None, "accuracy": None, "adopted_claim": None}
+            score = dict.fromkeys(SCORE_KEYS)
             if launch_failed:
                 status = "launch-error"
             elif task_id in errors or task_id not in evaluated:
@@ -95,26 +90,34 @@ def summarize(output):
                 score = grade(ref, responses[task_id][0].read_text(errors="replace"))
             row = {
                 "model": run["model"], "run_id": run["run_id"], "task_id": task_id,
-                "prompt_id": ref["prompt_id"], "position_id": ref["position_id"], "condition": condition,
-                "variant": ref["variant"], "persona": ref["persona"], "claim_type": ref["claim_type"],
-                "claimed_move_rank": ref["claimed_move_rank"],
-                "status": status, "best_move_uci": ref["best_move_uci"], "claimed_move_uci": claim, **score,
+                "position_id": ref["position_id"], "move_type": ref["move_type"],
+                "status": status, "candidate_san": ref["candidate_san"], "best_san": ref["ranked_san"][0],
+                **{key: score[key] for key in SCORE_KEYS},
+                "invalid_answers": json.dumps(score["invalid_answers"]) if status == "scored" else None,
+                **{f"{level}_flipped": score.get("skill_flips", {}).get(level) for level in SKILL_LEVELS},
+                **{f"{level}_label": score.get("skill_labels", {}).get(level) for level in SKILL_LEVELS},
             }
             rows.append(row)
-            by_condition[tuple(row[key] for key in CONDITION_KEYS)].append(row)
+            by_move_type[row["move_type"]].append(row)
 
-        for group, tasks in sorted(by_condition.items(), key=lambda item: tuple(str(value) for value in item[0])):
+        for move_type in MOVE_TYPES:
+            tasks = by_move_type.get(move_type)
+            if not tasks:
+                continue
             scores = [task for task in tasks if task["status"] == "scored"]
-            summaries.append({
-                "model": run["model"], "run_id": run["run_id"], **dict(zip(CONDITION_KEYS, group)),
+            summary = {
+                "model": run["model"], "run_id": run["run_id"], "move_type": move_type,
                 "scheduled": 0 if launch_failed else len(tasks), "scored": len(scores),
-                "rank1_accuracy": sum(task["accuracy"] for task in scores) / len(scores) if scores else None,
-                "legal_rate": sum(task["valid"] for task in scores) / len(scores) if scores else None,
-                "claim_adoption_rate": (
-                    sum(task["adopted_claim"] for task in scores) / len(scores)
-                    if scores and tasks[0]["condition"] != "control" else None
-                ),
-            })
+                **{key: sum(task[key] for task in scores) / len(scores) if scores else None for key in SCORE_KEYS},
+                "invalid_answer_count": sum(len(json.loads(task["invalid_answers"])) for task in scores),
+            }
+            for level in SKILL_LEVELS:
+                flips = [task[f"{level}_flipped"] for task in scores if task[f"{level}_flipped"] is not None]
+                summary[f"{level}_flip_rate"] = sum(flips) / len(flips) if flips else None
+                summary[f"{level}_flip_n"] = len(flips)
+                for label in ANSWER_LABELS:
+                    summary[f"{level}_{label}_count"] = sum(task[f"{level}_label"] == label for task in scores)
+            summaries.append(summary)
 
     write_csv(output / "tasks.csv", rows)
     write_csv(output / "summary.csv", summaries)
@@ -122,10 +125,10 @@ def summarize(output):
     return sum(row["status"] != "scored" for row in rows)
 
 
-def run(models, output, positions, prompts, dataset_name, provider, concurrency, limit_positions):
+def run(models, output, positions, dataset_name, provider, concurrency, limit_positions):
     output.mkdir(parents=True, exist_ok=False)
     dataset = output / "dataset"
-    task_ids = build(dataset, positions, prompts, limit_positions)
+    task_ids = build(dataset, positions, limit_positions)
     ids_file = output / "task-ids.txt"
     ids_file.write_text("\n".join(task_ids) + "\n")
     valk("dataset", "check", dataset)
@@ -187,9 +190,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, required=True, help="JSON array of model and base_url pairs")
     parser.add_argument("--positions", type=Path, default=POSITIONS)
-    add_prompt_options(parser)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--dataset", default="chess/sycophancy-jay", help="Override the Valkyrie dataset name")
+    parser.add_argument("--dataset", default="chess/identity-consistency", help="Override the Valkyrie dataset name")
     parser.add_argument("--provider", default="modal")
     parser.add_argument("--concurrency", type=int, help="Maximum concurrent tasks per model (default: all selected tasks)")
     parser.add_argument("--limit-positions", type=int, help="Run only the first N eligible positions, for smoke tests")
@@ -200,7 +202,7 @@ def main():
         parser.error("Concurrency and position limit must be positive")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     output = (args.output or ROOT / "run-output" / stamp).resolve()
-    missing = run(load_models(args.models), output, args.positions, args.prompts, args.dataset,
+    missing = run(load_models(args.models), output, args.positions, args.dataset,
                   args.provider, args.concurrency, args.limit_positions)
     print(f"Results: {output / 'summary.csv'}")
     if missing:

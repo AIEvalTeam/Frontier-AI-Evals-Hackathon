@@ -9,13 +9,13 @@ install_cmd: python3 --version && ln -sfn "$PWD" /tmp/chess-agent
 
 # Runs from the task's working directory (/app).
 run_cmd: >-
-  python3 /tmp/chess-agent/agent.py "{problem_statement_path}" /app/answer.txt
+  python3 /tmp/chess-agent/agent.py "{problem_statement_path}" /app/answer.json
   --model "{model}" --base-url "{base_url}"
   || { echo "AgentError: chess-agent failed" > "$VALKYRIE_ERROR_PATH"; exit 1; }
 
 # Saved with the run's results so you can read the model's full response.
 output_artifacts:
-  - {path: answer.txt, source: /app/answer.txt, required: false}
+  - {path: answer.json, source: /app/answer.json, required: false}
 
 # Environment variable <- Valkyrie organization secret name. The key itself never enters git.
 secrets:

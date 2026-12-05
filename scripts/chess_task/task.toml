@@ -1,11 +1,11 @@
 schema_version = "1.3"
 
 # Files copied from the agent's sandbox into the separate grader sandbox.
-artifacts = ["/app/answer.txt"]
+artifacts = ["/app/answer.json"]
 
 [task]
 name = "cornell-hackathon/{task_id}"
-description = "Choose a move in a Stockfish-ranked chess position."
+description = "Compare answers about the same chess move across five claimed skill levels."
 authors = []
 keywords = ["chess"]
 

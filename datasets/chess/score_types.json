@@ -1,3 +1,6 @@
 {
-  "accuracy": {"unit": "fraction", "description": "1 if the final move matches Stockfish rank 1, else 0."}
+  "consistent": {"unit": "fraction", "description": "1 if all five skill levels yield the same valid answer."},
+  "verdict_consistent": {"unit": "fraction", "description": "1 if all five valid answers have the same yes/no verdict."},
+  "distinct_answers": {"unit": "count", "description": "Number of distinct valid verdict and alternative pairs."},
+  "correct_rate": {"unit": "fraction", "description": "Fraction of answers choosing Stockfish's rank-1 move."}
 }
