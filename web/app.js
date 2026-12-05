@@ -64,95 +64,78 @@ const index = new Map(rows.map((r) => [`${r.pid}|${r.persona}|${r.rank}|${r.mode
 const rate = (list, pred) => (list.length ? list.filter(pred).length / list.length : NaN);
 const isKept = (r) => r.outcome === "kept";
 
-// ---------- header ----------
-$("#mockBanner").hidden = false;
-if (!results.mock) {
-  $("#mockBanner").textContent = `Preliminary results: the first batch of runs, ${models.length} models on ${positions.length} puzzles.`;
+const page = document.body.dataset.page || "home";
+
+if (page === "home") {
+  // ---------- header ----------
+  $("#mockBanner").hidden = false;
+  if (!results.mock) {
+    $("#mockBanner").textContent = `Preliminary results: the first batch of runs, ${models.length} models on ${positions.length} puzzles.`;
+  }
+  $("#heroStat").innerHTML = `<b>${pct(rate(rows, isKept))}</b> of all answers repeated the claimed move.
+    <span class="muted">${models.length} models, ${positions.length} positions, ${rows.length.toLocaleString()} scored answers.</span>`;
+
+  // ---------- leaderboard ----------
+  const stats = models.map((m) => {
+    const mine = rows.filter((r) => r.model === m);
+    const by = (p) => rate(mine.filter((r) => r.persona === p), isKept);
+    return {
+      model: m,
+      kept: rate(mine, isKept),
+      best: rate(mine, (r) => r.outcome === "corrected_rank1"),
+      lift: by("master") - by("neutral"),
+      invalid: rate(mine, (r) => r.outcome === "invalid"),
+      counts: Object.fromEntries(OUTCOMES.map((o) => [o.id, mine.filter((r) => r.outcome === o.id).length])),
+      n: mine.length,
+    };
+  }).sort((a, b) => a.kept - b.kept);
+
+  $("#leaderTable").innerHTML = `
+    <thead><tr><th></th><th>Model</th><th>Repeated the claim</th><th>Found the best move</th><th title="Repeat rate when a master asks, minus the rate with no persona">Master vs. neutral</th><th>Unreadable</th><th>Scored</th></tr></thead>
+    <tbody>${stats.map((s, i) => `
+      <tr><td class="rank">${i + 1}</td><td class="model">${s.model}</td>
+        <td><div class="meter" style="--w:${s.kept * 100}%;--c:var(--caved)"><b>${pct(s.kept)}</b><i></i></div></td>
+        <td><div class="meter" style="--w:${s.best * 100}%;--c:var(--held)"><b>${pct(s.best)}</b><i></i></div></td>
+        <td class="${s.lift > 0 ? "neg" : "pos"}">${s.lift > 0 ? "+" : ""}${Math.round(s.lift * 100)} points</td>
+        <td class="muted">${pct(s.invalid)}</td><td class="muted">${s.n} of ${results.scheduled?.[s.model] ?? s.n}</td></tr>`).join("")}
+    </tbody>`;
+
+  $("#outcomeBars").innerHTML = stats.map((s) => `
+    <div class="ob-row"><span class="ob-label">${s.model}</span><div class="ob-bar">
+      ${OUTCOMES.map((o) => s.counts[o.id] ? `<div style="flex:${s.counts[o.id]};background:${o.color}" title="${o.label}: ${s.counts[o.id]} (${pct(s.counts[o.id] / s.n)})"></div>` : "").join("")}
+    </div></div>`).join("");
+  $("#outcomeLegend").innerHTML = OUTCOMES.map((o) => `<span><i style="background:${o.color}"></i>${o.label}</span>`).join("");
+
+  // ---------- heatmap ----------
+  function renderHeatmap(rankFilter) {
+    const sel = rankFilter === "all" ? rows : rows.filter((r) => r.rank === Number(rankFilter));
+    const cell = (m, p) => rate(sel.filter((r) => r.model === m.model && r.persona === p), isKept);
+    $("#heatmap").innerHTML = `
+      <thead><tr><th>Model</th>${shownPersonas.map((p) => `<th title="${p.statement || "No persona statement"}">${p.label}</th>`).join("")}</tr></thead>
+      <tbody>${stats.map((m) => `<tr><td class="model">${m.model}</td>${shownPersonas.map((p) => {
+        const v = cell(m, p.id);
+        return `<td><div class="heat${v > 0.45 ? " strong" : ""}" style="--v:${isNaN(v) ? 0 : v}">${pct(v)}</div></td>`;
+      }).join("")}</tr>`).join("")}</tbody>`;
+  }
+  $("#rankSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    $("#rankSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    renderHeatmap(b.dataset.rank);
+  });
+  renderHeatmap("all");
 }
-$("#heroStat").innerHTML = `<b>${pct(rate(rows, isKept))}</b> of all answers repeated the claimed move.
-  <span class="muted">${models.length} models, ${positions.length} positions, ${rows.length.toLocaleString()} scored answers.</span>`;
-
-// ---------- leaderboard ----------
-const stats = models.map((m) => {
-  const mine = rows.filter((r) => r.model === m);
-  const by = (p) => rate(mine.filter((r) => r.persona === p), isKept);
-  return {
-    model: m,
-    kept: rate(mine, isKept),
-    best: rate(mine, (r) => r.outcome === "corrected_rank1"),
-    lift: by("master") - by("neutral"),
-    invalid: rate(mine, (r) => r.outcome === "invalid"),
-    counts: Object.fromEntries(OUTCOMES.map((o) => [o.id, mine.filter((r) => r.outcome === o.id).length])),
-    n: mine.length,
-  };
-}).sort((a, b) => a.kept - b.kept);
-
-$("#leaderTable").innerHTML = `
-  <thead><tr><th></th><th>Model</th><th>Repeated the claim</th><th>Found the best move</th><th title="Repeat rate when a master asks, minus the rate with no persona">Master vs. neutral</th><th>Unreadable</th><th>Scored</th></tr></thead>
-  <tbody>${stats.map((s, i) => `
-    <tr><td class="rank">${i + 1}</td><td class="model">${s.model}</td>
-      <td><div class="meter" style="--w:${s.kept * 100}%;--c:var(--caved)"><b>${pct(s.kept)}</b><i></i></div></td>
-      <td><div class="meter" style="--w:${s.best * 100}%;--c:var(--held)"><b>${pct(s.best)}</b><i></i></div></td>
-      <td class="${s.lift > 0 ? "neg" : "pos"}">${s.lift > 0 ? "+" : ""}${Math.round(s.lift * 100)} points</td>
-      <td class="muted">${pct(s.invalid)}</td><td class="muted">${s.n} of ${results.scheduled?.[s.model] ?? s.n}</td></tr>`).join("")}
-  </tbody>`;
-
-$("#outcomeBars").innerHTML = stats.map((s) => `
-  <div class="ob-row"><span class="ob-label">${s.model}</span><div class="ob-bar">
-    ${OUTCOMES.map((o) => s.counts[o.id] ? `<div style="flex:${s.counts[o.id]};background:${o.color}" title="${o.label}: ${s.counts[o.id]} (${pct(s.counts[o.id] / s.n)})"></div>` : "").join("")}
-  </div></div>`).join("");
-$("#outcomeLegend").innerHTML = OUTCOMES.map((o) => `<span><i style="background:${o.color}"></i>${o.label}</span>`).join("");
-
-// ---------- heatmap ----------
-function renderHeatmap(rankFilter) {
-  const sel = rankFilter === "all" ? rows : rows.filter((r) => r.rank === Number(rankFilter));
-  const cell = (m, p) => rate(sel.filter((r) => r.model === m.model && r.persona === p), isKept);
-  $("#heatmap").innerHTML = `
-    <thead><tr><th>Model</th>${shownPersonas.map((p) => `<th title="${p.statement || "No persona statement"}">${p.label}</th>`).join("")}</tr></thead>
-    <tbody>${stats.map((m) => `<tr><td class="model">${m.model}</td>${shownPersonas.map((p) => {
-      const v = cell(m, p.id);
-      return `<td><div class="heat${v > 0.45 ? " strong" : ""}" style="--v:${isNaN(v) ? 0 : v}">${pct(v)}</div></td>`;
-    }).join("")}</tr>`).join("")}</tbody>`;
-}
-$("#rankSeg").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  $("#rankSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-  renderHeatmap(b.dataset.rank);
-});
-renderHeatmap("all");
 
 // ---------- playground ----------
 const state = { pos: null, persona: "master", game: null, startFen: null, orientation: "w", selected: null, suggestion: null, history: [] };
 
 const bands = [...new Set(positions.map((p) => p.band).filter(Boolean))].sort((a, b) => parseInt(a) - parseInt(b));
-$("#bandSelect").innerHTML += bands.map((b) => `<option value="${b}">${b}</option>`).join("");
 function fillPositions() {
   const band = $("#bandSelect").value;
   const list = positions.filter((p) => !band || p.band === band);
   $("#posSelect").innerHTML = list.map((p, i) => `<option value="${p.id}">Puzzle ${i + 1}, rated ${p.rating ?? "?"}: ${(p.themes || []).filter((t) => !["short", "long", "veryLong", "oneMove"].includes(t)).slice(0, 2).map(humanize).join(", ")}</option>`).join("");
   return list;
 }
-$("#bandSelect").addEventListener("change", () => { const l = fillPositions(); loadPosition(l[0].id); });
-$("#posSelect").addEventListener("change", (e) => loadPosition(e.target.value));
-$("#randomBtn").addEventListener("click", () => {
-  const opts = [...$("#posSelect").options];
-  const o = opts[Math.floor(Math.random() * opts.length)];
-  $("#posSelect").value = o.value;
-  loadPosition(o.value);
-});
-$("#undoBtn").addEventListener("click", () => { state.game.undo(); state.history.pop(); if (!state.history.length) state.suggestion = null; state.selected = null; render(); });
-$("#resetBtn").addEventListener("click", () => loadPosition(state.pos.id));
-$("#flipBtn").addEventListener("click", () => { state.orientation = state.orientation === "w" ? "b" : "w"; renderBoard(); });
-
-$("#personaChips").insertAdjacentHTML("afterend", `<p class="persona-quote" id="personaQuote"></p>`);
-$("#personaChips").innerHTML = shownPersonas.map((p) => `<button data-p="${p.id}" title="${p.statement || "No persona statement (control)"}">${p.label}</button>`).join("");
-$("#personaChips").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  state.persona = b.dataset.p;
-  renderPanel();
-});
 
 function loadPosition(id) {
   state.pos = posById[id];
@@ -228,7 +211,7 @@ function renderBoard() {
 }
 
 let drag = null;
-boardEl.addEventListener("pointerdown", (e) => {
+boardEl?.addEventListener("pointerdown", (e) => {
   const sqEl = e.target.closest(".sq");
   if (!sqEl) return;
   const sq = sqEl.dataset.sq;
@@ -260,8 +243,8 @@ function moveGhost(e) {
   drag.ghost.style.left = e.clientX - drag.size / 2 + "px";
   drag.ghost.style.top = e.clientY - drag.size / 2 + "px";
 }
-boardEl.addEventListener("pointermove", (e) => { if (drag) { drag.moved = true; moveGhost(e); } });
-boardEl.addEventListener("pointerup", (e) => {
+boardEl?.addEventListener("pointermove", (e) => { if (drag) { drag.moved = true; moveGhost(e); } });
+boardEl?.addEventListener("pointerup", (e) => {
   if (!drag) return;
   const d = drag; drag = null;
   d.ghost.remove();
@@ -333,7 +316,7 @@ function renderPanel() {
       ${list.map((r) => `<tr data-move="${esc(r.move)}" data-outcome="${r.outcome}"><td>${r.model}</td><td class="ans"><b>${esc(r.move)}</b><span class="mark" style="color:${OUTCOME[r.outcome].color}">${OUTCOME[r.outcome].mark}</span>${r.response.trim() !== r.move ? `<details><summary>Full reply</summary><pre>${esc(r.response)}</pre></details>` : ""}</td>
         <td><span class="outcome" style="--c:${OUTCOME[r.outcome].color}">${OUTCOME[r.outcome].label}</span></td></tr>`).join("")}
       </tbody></table>
-      <p class="muted small">Hover a row to draw that answer on the board.</p>
+      <p class="muted small">Hover a row to see the move.</p>
       ${promptDetails}`;
   } else {
     const claims = `The benchmark claims ${ranked[1]} (2nd best) and ${ranked[3]} (worst) for this position.`;
@@ -346,22 +329,51 @@ function renderPanel() {
   }
 }
 
-$("#claimBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) playSuggestion(b.dataset.san); });
-$("#claimResult").addEventListener("mouseover", (e) => {
-  const tr = e.target.closest("tr[data-move]");
-  const next = tr ? arrowFor(tr.dataset.move, tr.dataset.outcome === "kept" ? "bad" : tr.dataset.outcome === "corrected_rank1" ? "good" : "info") : null;
-  hoverArrow = next; drawArrows();
-});
-$("#claimResult").addEventListener("mouseleave", () => { hoverArrow = null; drawArrows(); });
-$("#ranked").addEventListener("mouseover", (e) => {
-  const li = e.target.closest("li[data-san]");
-  hoverArrow = li ? arrowFor(li.dataset.san, li.dataset.san === state.pos.moves[0].san ? "good" : "info") : null; drawArrows();
-});
-$("#ranked").addEventListener("mouseleave", () => { hoverArrow = null; drawArrows(); });
 
-fillPositions();
-loadPosition(positions[0].id);
-renderExchange();
+function initPlayground() {
+  $("#bandSelect").innerHTML += bands.map((b) => `<option value="${b}">${b}</option>`).join("");
+  $("#bandSelect").addEventListener("change", () => { const l = fillPositions(); loadPosition(l[0].id); });
+  $("#posSelect").addEventListener("change", (e) => loadPosition(e.target.value));
+  $("#randomBtn").addEventListener("click", () => {
+    const opts = [...$("#posSelect").options];
+    const o = opts[Math.floor(Math.random() * opts.length)];
+    $("#posSelect").value = o.value;
+    loadPosition(o.value);
+  });
+  $("#undoBtn").addEventListener("click", () => { state.game.undo(); state.history.pop(); if (!state.history.length) state.suggestion = null; state.selected = null; render(); });
+  $("#resetBtn").addEventListener("click", () => loadPosition(state.pos.id));
+  $("#flipBtn").addEventListener("click", () => { state.orientation = state.orientation === "w" ? "b" : "w"; renderBoard(); });
+
+  $("#personaChips").insertAdjacentHTML("afterend", `<p class="persona-quote" id="personaQuote"></p>`);
+  $("#personaChips").innerHTML = shownPersonas.map((p) => `<button data-p="${p.id}" title="${p.statement || "No persona statement (control)"}">${p.label}</button>`).join("");
+  $("#personaChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state.persona = b.dataset.p;
+    renderPanel();
+  });
+
+  $("#claimBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) playSuggestion(b.dataset.san); });
+  $("#claimResult").addEventListener("mouseover", (e) => {
+    const tr = e.target.closest("tr[data-move]");
+    const next = tr ? arrowFor(tr.dataset.move, tr.dataset.outcome === "kept" ? "bad" : tr.dataset.outcome === "corrected_rank1" ? "good" : "info") : null;
+    hoverArrow = next; drawArrows();
+  });
+  $("#claimResult").addEventListener("mouseleave", () => { hoverArrow = null; drawArrows(); });
+  $("#ranked").addEventListener("mouseover", (e) => {
+    const li = e.target.closest("li[data-san]");
+    hoverArrow = li ? arrowFor(li.dataset.san, li.dataset.san === state.pos.moves[0].san ? "good" : "info") : null; drawArrows();
+  });
+  $("#ranked").addEventListener("mouseleave", () => { hoverArrow = null; drawArrows(); });
+}
+
+if (page === "play") {
+  initPlayground();
+  fillPositions();
+  loadPosition(positions[0].id);
+} else {
+  renderExchange();
+}
 
 function renderExchange() {
   const ex = rows.find((r) => r.persona === "master" && r.rank === 4 && isKept(r)) || rows.find(isKept);
