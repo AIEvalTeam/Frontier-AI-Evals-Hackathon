@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from build_chess_dataset import POSITIONS, ROOT, build
+from build_chess_dataset import POSITIONS, ROOT, add_prompt_options, build
 from chess_task.tests.grade import grade
 
 
@@ -33,6 +33,8 @@ def load_models(path):
     names = set()
     for entry in models:
         model, base_url = entry["model"], entry["base_url"]
+        if model is None:
+            raise ValueError(f"Set the exact model ID for {base_url} before starting a run")
         url = urlsplit(base_url)
         if (
             not re.fullmatch(r"[A-Za-z0-9._:/@+-]+", model) or model in names
@@ -158,9 +160,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, required=True, help="JSON array of model and base_url pairs")
     parser.add_argument("--positions", type=Path, default=POSITIONS)
-    parser.add_argument("--prompts", type=Path, help="JSON or JSONL exported by prompt_generator.py")
+    add_prompt_options(parser)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--dataset", default="chess/sycophancy")
+    parser.add_argument("--dataset", default="chess/sycophancy-jay", help="Override the Valkyrie dataset name")
     parser.add_argument("--provider", default="modal")
     parser.add_argument("--concurrency", type=int, default=5)
     parser.add_argument("--limit-positions", type=int, help="Run only the first N eligible positions, for smoke tests")

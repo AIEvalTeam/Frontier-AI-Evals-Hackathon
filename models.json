@@ -1,0 +1,14 @@
+[
+  {
+    "model": "moonshotai/Kimi-K3.1-Pro",
+    "base_url": "https://cornell-hackathon-6769--ep-kimi-k3-1-pro-server.us-west.modal.direct/v1"
+  },
+  {
+    "model": "zai-org/GLM-5.4",
+    "base_url": "https://cornell-hackathon-6769--ep-glm-5-4-server.us-west.modal.direct/v1"
+  },
+  {
+    "model": null,
+    "base_url": "https://cornell-hackathon-6769--ep-qwen3-8-2-4t-a95b-server.us-west.modal.direct/v1"
+  }
+]
