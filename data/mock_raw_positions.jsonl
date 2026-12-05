@@ -1,0 +1,3 @@
+{"position_id":"mock-open-001","fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 4 5","puzzle_rating":1400,"puzzle_solution_uci":["e1g1"],"themes":["opening","quietMove"],"source_url":"https://example.com/chess/mock-open-001"}
+{"position_id":"mock-black-002","fen":"4k3/pp4pp/8/4q3/3R4/6P1/PP5P/6K1 b - - 0 1","puzzle_rating":900,"puzzle_solution_uci":["e5d4"],"themes":["hangingPiece"],"source_url":"https://example.com/chess/mock-black-002"}
+{"position_id":"mock-mate-003","fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 4","puzzle_rating":800,"puzzle_solution_uci":["f3f7"],"themes":["mateIn1"],"source_url":"https://example.com/chess/mock-mate-003"}
