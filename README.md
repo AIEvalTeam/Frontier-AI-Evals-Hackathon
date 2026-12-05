@@ -56,8 +56,7 @@ Install `valkyrie-cli` with `uv tool install valkyrie-cli`, install the Python
 requirements above, and log into the team Valkyrie org (or set a Valkyrie access
 key in the environment). The org needs a working `modal` sandbox provider and
 model proxy secrets. The checked-in `models.json` lists the three Modal
-endpoints. Before running all three, set the Qwen entry's `"model"` field to
-the exact model ID from the Modal request example or its `/v1/models` response.
+endpoints and their model IDs.
 An optional `"secret"` field overrides the default Valkyrie org secret
 `modal-model-key` for that model; use only its reference name, not the credential.
 
