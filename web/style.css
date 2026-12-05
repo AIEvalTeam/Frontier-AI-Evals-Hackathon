@@ -33,6 +33,7 @@ nav { max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; just
 .kpi b { display: block; font-size: 28px; }
 .kpi span { color: var(--muted); font-size: 13px; }
 .mock-banner { margin-top: 22px; display: inline-block; background: rgba(240, 180, 41, .1); border: 1px dashed rgba(240, 180, 41, .5); color: #f6d58a; padding: 8px 14px; border-radius: 8px; font-size: 14px; }
+.mock-banner[hidden] { display: none; }
 
 main { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 section { padding: 56px 0 8px; }
