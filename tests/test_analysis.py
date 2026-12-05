@@ -168,6 +168,31 @@ def test_node_cutoff_without_complete_iteration_keeps_exact_subset():
     assert engine.analysis.call_args.kwargs["root_moves"] == [chess.Move.from_uci("e7e5")]
 
 
+def test_unbounded_cutoff_snapshot_cannot_reclassify_last_completed_best_move():
+    cp = chess.engine.Cp
+    complete = [
+        dict(line("e7e5", score=cp(-10), depth=4), multipv=1, nodes=420, seldepth=5),
+        dict(line("c7c5", score=cp(80), depth=4), multipv=2, nodes=420, seldepth=4),
+        dict(line("e7e6", score=cp(250), depth=4), multipv=3, nodes=420, seldepth=6),
+    ]
+    cutoff = [
+        dict(line("c7c5", score=cp(-280), depth=5), multipv=1, nodes=1000, seldepth=5),
+        dict(line("e7e5", score=cp(-10), depth=5), multipv=2, nodes=1000, seldepth=5),
+        dict(line("e7e6", score=cp(250), depth=5), multipv=3, nodes=1000, seldepth=5),
+    ]
+    engine = engine_with(complete)
+    progress = [dict(info, nodes=900) for info in cutoff]
+    engine.analysis.side_effect = [
+        nullcontext(iter(complete)), nullcontext(iter(complete + progress + cutoff)),
+    ]
+    settings = SearchSettings(nodes=500, recheck_nodes=1000, multipv=3)
+    analysis = analyze_position({"fen": BLACK_FEN}, engine, settings)["engine_analysis"]
+
+    assert analysis["best_move"] == "e7e5"
+    assert analysis["blunders"] == ["e7e6"]
+    assert [c["depth"] for c in analysis["candidates"]] == [4, 4, 4]
+
+
 def test_node_budget_and_configuration_validation():
     settings = SearchSettings(nodes=1_000, recheck_nodes=2_000)
     assert settings.limit() == chess.engine.Limit(nodes=1_000)
