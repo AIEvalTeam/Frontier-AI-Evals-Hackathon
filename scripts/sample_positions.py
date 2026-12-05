@@ -171,6 +171,7 @@ class BandSampler:
         self.capacity = capacity
         self._heap: list[tuple[int, str]] = []  # (-key, dedup_fen), max-heap on key
         self._by_fen: dict[str, tuple[int, Position]] = {}
+        self._ids: set[str] = set()
         self.invalid = 0
         self.duplicates = 0
 
@@ -186,6 +187,9 @@ class BandSampler:
         if position is None:
             self.invalid += 1
             return
+        if position.position_id in self._ids:
+            self.duplicates += 1
+            return
         dedup = normalize_fen(chess.Board(position.fen))
         existing = self._by_fen.get(dedup)
         if existing is not None:
@@ -194,18 +198,19 @@ class BandSampler:
                 return
             self._remove(dedup)
         self._by_fen[dedup] = (key, position)
+        self._ids.add(position.position_id)
         heapq.heappush(self._heap, (-key, dedup))
         while len(self._by_fen) > self.capacity:
             self._pop_largest()
 
     def _remove(self, dedup: str) -> None:
-        del self._by_fen[dedup]
+        self._ids.discard(self._by_fen.pop(dedup)[1].position_id)
         self._heap = [item for item in self._heap if item[1] != dedup]
         heapq.heapify(self._heap)
 
     def _pop_largest(self) -> None:
         _, dedup = heapq.heappop(self._heap)
-        del self._by_fen[dedup]
+        self._ids.discard(self._by_fen.pop(dedup)[1].position_id)
 
     def ranked(self) -> list[tuple[int, str, Position]]:
         return sorted((key, fen, pos) for fen, (key, pos) in self._by_fen.items())
@@ -230,7 +235,6 @@ def sample_positions(
     # A small buffer absorbs positions that later turn out to be duplicates of
     # positions already chosen for another band.
     samplers = [BandSampler(b, t + max(5, t // 10) if t else 0) for b, t in zip(bands, targets)]
-    seen_ids: set[str] = set()
 
     rows_read = 0
     for row in rows:
@@ -243,10 +247,6 @@ def sample_positions(
         for sampler in samplers:
             if sampler.band.contains(rating):
                 puzzle_id = (row.get("PuzzleId") or "").strip()
-                if puzzle_id in seen_ids:
-                    sampler.duplicates += 1
-                    break
-                seen_ids.add(puzzle_id)
                 sampler.offer(sample_key(seed, puzzle_id), row)
                 break
         if rows_read % 500_000 == 0:
@@ -254,14 +254,16 @@ def sample_positions(
 
     selected: list[Position] = []
     used_fens: set[str] = set()
+    used_ids: set[str] = set()
     for sampler, target in zip(samplers, targets):
         chosen = 0
         for _, dedup, position in sampler.ranked():
             if chosen >= target:
                 break
-            if dedup in used_fens:
+            if dedup in used_fens or position.position_id in used_ids:
                 continue
             used_fens.add(dedup)
+            used_ids.add(position.position_id)
             selected.append(position)
             chosen += 1
         log.info(

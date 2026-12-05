@@ -197,3 +197,11 @@ def test_main_plain_csv_and_max_rows(tmp_path):
     records = [json.loads(line) for line in out.read_text().splitlines()]
     # Only the first 4 rows (all in the lowest band) were read.
     assert [r["difficulty_band"] for r in records] == ["800-1200"]
+
+
+def test_invalid_row_does_not_suppress_valid_copy_of_same_puzzle():
+    invalid = make_row("dup", 1000, "e2e5", "e7e5 g1f3")
+    valid = make_row("dup", 1000, "e2e4", "e7e5 g1f3")
+    positions = sp.sample_positions([invalid, valid], num_positions=1, seed=0,
+                                    bands=[sp.Band(800, 1200)])
+    assert [p.position_id for p in positions] == ["lichess_dup"]
