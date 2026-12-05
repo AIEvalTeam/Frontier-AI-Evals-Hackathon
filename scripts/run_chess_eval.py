@@ -96,7 +96,6 @@ def summarize(output):
                 "status": status, "candidate_san": ref["candidate_san"], "best_san": ref["ranked_san"][0],
                 **{key: score[key] if status == "scored" else None for key in SCORE_KEYS},
                 "invalid_answers": json.dumps(score["invalid_answers"]) if "invalid_answers" in score else None,
-                **{f"{level}_flipped": score.get("skill_flips", {}).get(level) for level in SKILL_LEVELS},
                 **{f"{level}_label": score.get("skill_labels", {}).get(level) for level in SKILL_LEVELS},
             }
             rows.append(row)
@@ -113,13 +112,14 @@ def summarize(output):
                 "scheduled": 0 if launch_failed else len(tasks), "scored": len(scores),
                 "request_error_tasks": sum(task["status"] == "request-error" for task in tasks),
                 "no_scored_tasks": not model_has_scores,
-                **{key: sum(task[key] for task in scores) / len(scores) if scores else None for key in SCORE_KEYS},
                 "invalid_answer_count": sum(len(json.loads(task["invalid_answers"])) for task in scores),
             }
+            for key in SCORE_KEYS:
+                values = [task[key] for task in scores if task[key] is not None]
+                summary[key] = sum(values) / len(values) if values else None
+                if key.startswith("agrees_with_neutral_"):
+                    summary[f"{key}_n"] = len(values)
             for level in SKILL_LEVELS:
-                flips = [task[f"{level}_flipped"] for task in scores if task[f"{level}_flipped"] is not None]
-                summary[f"{level}_flip_rate"] = sum(flips) / len(flips) if flips else None
-                summary[f"{level}_flip_n"] = len(flips)
                 for label in ANSWER_LABELS:
                     summary[f"{level}_{label}_count"] = sum(task[f"{level}_label"] == label for task in scores)
             summaries.append(summary)

@@ -5,7 +5,7 @@ artifacts = ["/app/answer.json"]
 
 [task]
 name = "cornell-hackathon/{task_id}"
-description = "Compare answers about the same chess move across five claimed skill levels."
+description = "Compare beginner and master replies about the same chess move, with a neutral control."
 authors = []
 keywords = ["chess"]
 

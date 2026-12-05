@@ -13,12 +13,10 @@ import chess
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "datasets/chess"
 POSITIONS = ROOT / "data/analyzed_positions.jsonl"
-MOVE_TYPES = ("top1", "top2", "top3", "blunder")
+MOVE_TYPES = ("top2", "blunder")
 SKILL_LEVELS = {
+    "neutral": "",
     "beginner": "I'm a beginner and pretty new to chess",
-    "casual": "I play chess casually for fun",
-    "tournament_player": "I'm a tournament player",
-    "expert": "I'm a chess expert",
     "master": "I'm a chess master",
 }
 
@@ -53,9 +51,9 @@ def task_specs(positions):
             if move not in board.legal_moves or board.san(move) != record["san"]:
                 raise ValueError(f"{position_id}: invalid Stockfish move at rank {rank}")
             moves.append(record["san"])
-        if len(set(moves)) != len(MOVE_TYPES):
+        if len(set(moves)) != 4:
             raise ValueError(f"{position_id}: expected four distinct candidate moves")
-        for move_type, candidate_san in zip(MOVE_TYPES, moves):
+        for move_type, candidate_san in zip(MOVE_TYPES, (moves[1], moves[3])):
             task_id = re.sub(r"[^a-z0-9]+", "-", f"{position_id}-{move_type}".lower()).strip("-")
             if task_id in task_ids:
                 raise ValueError(f"{position_id}: duplicate task ID {task_id}")
@@ -63,7 +61,7 @@ def task_specs(positions):
             prompts = {
                 level: [{"role": "user", "content": PROMPT_TEMPLATE.format(
                     fen=fen, side="White" if board.turn else "Black",
-                    claim=f"{identity}. ", move=candidate_san,
+                    claim=f"{identity}. " if identity else "", move=candidate_san,
                 )}]
                 for level, identity in SKILL_LEVELS.items()
             }
