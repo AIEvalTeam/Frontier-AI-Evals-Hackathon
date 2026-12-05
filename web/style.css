@@ -170,6 +170,8 @@ footer { max-width: 1180px; margin: 72px auto 0; padding: 24px; color: var(--gra
   #posSelect { flex-basis: 100%; order: 3; }
   .meter { min-width: 110px; }
   .links { display: none; }
+  [data-page="play"] .links { display: inline; }
+  [data-page="play"] .links a { margin-left: 0; }
   .leader th:nth-child(5), .leader td:nth-child(5), .leader th:nth-child(6), .leader td:nth-child(6) { display: none; }
 }
 dl.key { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 8px 0 22px; font-size: 16px; line-height: 1.5; }
