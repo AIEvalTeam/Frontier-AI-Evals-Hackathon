@@ -6,7 +6,8 @@ These steps use your local Valkyrie login. Run them from the repo root.
 
 ```bash
 valk dataset check datasets/starter     # must print "follows the Harbor dataset standard"
-scripts/local_e2e.sh oracle             # expect reward 1.0
+TASK=datasets/starter/tasks/math-001 scripts/local_e2e.sh oracle   # expect reward 1
+scripts/local_e2e.sh oracle             # word-frequency (default): expect reward 1.0
 scripts/local_e2e.sh mock               # expect partial_credit 0.6 (the mock is deliberately naive)
 ```
 
@@ -44,14 +45,15 @@ valk run start \
   --dataset cornell-hackathon/starter@v1 \
   --model moonshotai/Kimi-K3.1-Pro \
   --provider modal \
-  --task-range 0:1 \
+  --task-ids math-001 \
   --concurrency 1 \
   --label baseline-smoke \
   --follow
 ```
 
 - `./agents/baseline-agent` is a path, so your local copy runs. A bare name runs the published copy.
-- `--task-range 0:1` keeps it to one task. `--concurrency 1` keeps one sandbox alive at a time.
+- `--task-ids math-001` runs only the cheapest task. Swap in `word-frequency` for a harder second run.
+- `--concurrency 1` keeps one sandbox alive at a time.
 - The agent defaults already set `base_url` and the `MODEL_API_KEY <- modal-model-key` secret mapping.
 - To override: `-k max_steps 10` or `-s MODEL_API_KEY other-secret-name`.
 
@@ -67,5 +69,5 @@ valk run show <RUN_ID>
 
 ## Cost guardrails
 
-- Keep `--task-range` small and `--concurrency 1` until the team agrees on a bigger run.
+- Keep `--task-ids` / `--task-range` small and `--concurrency 1` until the team agrees on a bigger run.
 - `max_steps` (default 30) caps model calls per task. `[agent].timeout_sec = 600` caps wall-clock.

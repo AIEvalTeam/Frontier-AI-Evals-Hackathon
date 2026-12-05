@@ -17,9 +17,9 @@ An evaluation has three parts: a **dataset** (the exam), an **agent** (the stude
 
 ## Walkthrough: one task, start to finish
 
-Command: `valk run start --agent ./agents/baseline-agent --dataset cornell-hackathon/starter --model moonshotai/Kimi-K3.1-Pro --provider modal --task-range 0:1`
+Command: `valk run start --agent ./agents/baseline-agent --dataset cornell-hackathon/starter --model moonshotai/Kimi-K3.1-Pro --provider modal --task-ids word-frequency`
 
-1. **Schedule.** Your CLI uploads the agent folder to the Valkyrie Tracker (the server that runs the run). The Tracker picks task 0 (`word-frequency`).
+1. **Schedule.** Your CLI uploads the agent folder to the Valkyrie Tracker (the server that runs the run). The Tracker picks task `word-frequency`.
 2. **Agent sandbox.** The Tracker asks Modal (using org secret `modal-credentials`) for a container from the pinned image in `task.toml`. Working directory: `/app`.
 3. **Install.** The agent folder is copied to `/bundle/baseline-agent/` and `install_cmd` (`sh setup.sh`) runs. It only checks that `python3` exists.
 4. **Run.** `run_cmd` fills in placeholders, e.g. `{problem_statement_path}` becomes a file holding `instruction.md`, `{model}` becomes `moonshotai/Kimi-K3.1-Pro`. Org secret `modal-model-key` is set as env var `MODEL_API_KEY`.

@@ -7,7 +7,7 @@ Cornell Frontier AI Evals hackathon: we **evaluate** frontier models (no trainin
 | Path | What it is | Who touches it |
 | - | - | - |
 | `datasets/starter/` | The benchmark: one folder per task, plus the dataset-level `metric.py` and `score_types.json` | Task authors |
-| `datasets/starter/tasks/<task>/` | One task: `instruction.md` (question), `task.toml` (config), `tests/` (hidden grader), `solution/` (reference answer) | Task authors |
+| `datasets/starter/tasks/<task>/` | One task (`math-001`, `word-frequency`): `instruction.md` (question), `task.toml` (config), `tests/` (hidden grader), `solution/` (reference answer) | Task authors |
 | `agents/baseline-agent/` | The agent Valkyrie installs into each sandbox (`contract.yaml` + `run_agent.py`) | Agent owner |
 | `scripts/local_e2e.sh` | Free local Docker simulation of one Valkyrie task | Everyone |
 | `scripts/mock_llm_server.py` | Fake model server for offline testing | Everyone |

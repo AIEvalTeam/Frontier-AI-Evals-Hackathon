@@ -15,14 +15,16 @@ AGENT="$ROOT/agents/baseline-agent"
 MODEL="${MODEL:-moonshotai/Kimi-K3.1-Pro}"
 OUT="$ROOT/runs/local-$(date +%Y%m%d-%H%M%S)"
 IMAGE="$(sed -n 's/^docker_image *= *"\(.*\)"/\1/p' "$TASK/task.toml")"
+ARTIFACTS="$(sed -n 's/^artifacts *= *\[\(.*\)\]/\1/p' "$TASK/task.toml" | tr -d '" ' | tr ',' ' ')"
 WORKDIR="$(sed -n 's/^workdir *= *"\(.*\)"/\1/p' "$TASK/task.toml")"
 mkdir -p "$OUT/artifacts" "$OUT/agent-logs" "$OUT/verifier"
 CTR="e2e-agent-$$"
 VERIFIER_IMAGE="e2e-verifier-$$"
+ENV_IMAGE="e2e-env-$$"
 echo "== task: $(basename "$TASK")  mode: $MODE  output: ${OUT#$ROOT/}"
 
 MOCK_PID=""
-cleanup() { [ -n "$MOCK_PID" ] && kill "$MOCK_PID" 2>/dev/null || true; docker rm -f "$CTR" >/dev/null 2>&1 || true; docker rmi -f "$VERIFIER_IMAGE" >/dev/null 2>&1 || true; }
+cleanup() { [ -n "$MOCK_PID" ] && kill "$MOCK_PID" 2>/dev/null || true; docker rm -f "$CTR" >/dev/null 2>&1 || true; docker rmi -f "$VERIFIER_IMAGE" "$ENV_IMAGE" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 case "$MODE" in
@@ -38,6 +40,10 @@ case "$MODE" in
   *) echo "unknown mode: $MODE" >&2; exit 2 ;;
 esac
 
+if [ -z "$IMAGE" ]; then
+  docker build -q -t "$ENV_IMAGE" "$TASK/environment" >/dev/null
+  IMAGE="$ENV_IMAGE"
+fi
 echo "== 1/3 agent sandbox ($IMAGE)"
 docker run -d --name "$CTR" --add-host host.docker.internal:host-gateway \
   -w "$WORKDIR" "$IMAGE" sleep infinity >/dev/null
@@ -56,15 +62,20 @@ else
 fi
 
 echo "== 2/3 copy declared artifacts out of the agent sandbox"
-for path in $(sed -n 's/^artifacts *= *\[\(.*\)\]/\1/p' "$TASK/task.toml" | tr -d '" ' | tr ',' ' '); do
+MOUNTS=()
+for path in $ARTIFACTS; do
   mkdir -p "$OUT/artifacts$(dirname "$path")"
-  docker cp "$CTR:$path" "$OUT/artifacts$path" 2>/dev/null || echo "   (missing: $path)"
+  if docker cp "$CTR:$path" "$OUT/artifacts$path" 2>/dev/null; then
+    MOUNTS+=(-v "$OUT/artifacts$path:$path:ro")
+  else
+    echo "   (missing: $path)"
+  fi
 done
 docker rm -f "$CTR" >/dev/null
 
 echo "== 3/3 separate grader sandbox (no network, built from tests/Dockerfile)"
 docker build -q -t "$VERIFIER_IMAGE" "$TASK/tests" >/dev/null
-docker run --rm --network none -v "$OUT/artifacts/app:/app:ro" -v "$OUT/verifier:/logs/verifier" \
+docker run --rm --network none ${MOUNTS[@]+"${MOUNTS[@]}"} -v "$OUT/verifier:/logs/verifier" \
   "$VERIFIER_IMAGE" sh /tests/test.sh
 
 echo "== reward: $(cat "$OUT/verifier/reward.json")"
