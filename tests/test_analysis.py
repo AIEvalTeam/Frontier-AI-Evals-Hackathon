@@ -190,3 +190,22 @@ def test_jsonl_round_trip_and_failed_export_does_not_replace_output(tmp_path):
     assert list(read_positions(target)) == [{"position_id": "test"}]
     with pytest.raises(ValueError, match="paths must differ"):
         write_results(source, source, read_positions(source))
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity"])
+def test_input_rejects_nonfinite_json_constants(tmp_path, token):
+    source = tmp_path / "source.jsonl"
+    source.write_text(f'\n{{"metadata": [{token}]}}\n', encoding="utf-8")
+
+    with pytest.raises(ValueError, match=rf"source\.jsonl:2: invalid JSON: non-finite JSON number: {token}"):
+        list(read_positions(source))
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_output_rejects_nonfinite_numbers(tmp_path, value):
+    target = tmp_path / "out.jsonl"
+    target.write_text('{"position_id":"existing"}\n', encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"out\.jsonl:1: invalid JSON output"):
+        write_results(tmp_path / "source.jsonl", target, [{"score": value}])
+    assert list(read_positions(target)) == [{"position_id": "existing"}]

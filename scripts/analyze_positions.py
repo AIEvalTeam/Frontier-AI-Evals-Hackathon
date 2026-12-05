@@ -211,15 +211,19 @@ def analyze_position(record, engine, settings):
     return output
 
 
+def reject_json_constant(token):
+    raise ValueError(f"non-finite JSON number: {token}")
+
+
 def read_positions(path):
     with Path(path).open(encoding="utf-8") as source:
         for line_number, line in enumerate(source, 1):
             if not line.strip():
                 continue
             try:
-                record = json.loads(line)
+                record = json.loads(line, parse_constant=reject_json_constant)
             except ValueError as exc:
-                raise ValueError(f"{path}:{line_number}: invalid JSON") from exc
+                raise ValueError(f"{path}:{line_number}: invalid JSON: {exc}") from exc
             if not isinstance(record, dict):
                 raise ValueError(f"{path}:{line_number}: expected a JSON object")
             yield record
@@ -236,7 +240,11 @@ def write_results(input_path, output_path, results):
     try:
         with temp:
             for record in results:
-                temp.write(json.dumps(record, ensure_ascii=False) + "\n")
+                try:
+                    line = json.dumps(record, ensure_ascii=False, allow_nan=False)
+                except ValueError as exc:
+                    raise ValueError(f"{destination}:{count + 1}: invalid JSON output: {exc}") from exc
+                temp.write(line + "\n")
                 count += 1
         temporary_path.replace(destination)
     finally:
