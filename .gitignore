@@ -16,3 +16,4 @@ credentials.json
 secrets/
 run-output/
 /datasets/chess/tasks/
+.DS_Store
