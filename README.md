@@ -28,10 +28,12 @@ Then run `valk dataset check datasets/chess`.
 ```bash
 valk dataset check datasets/chess
 valk dataset push chess/placeholder datasets/chess --tag v1
-valk run start --agent ./agents/chess-agent --dataset chess/placeholder@v1 \
+valk agent push agents/chess-agent --name chess-agent-baseline
+valk run start --agent chess-agent-baseline --dataset chess/placeholder@v1 \
   --model moonshotai/Kimi-K3.1-Pro --provider modal --task-ids chess-001 --concurrency 1 --follow
 ```
 
 The hosted Tracker can't read a local dataset folder, so push it first. Push again with a new `--tag` after changing tasks.
+The agent is published as `chess-agent-baseline` because another org agent already uses the name `chess-agent`. Re-run `valk agent push` after editing the agent.
 
 The model key comes from the Valkyrie org secret `modal-model-key`, which Valkyrie passes to the agent as the env var `MODEL_API_KEY`. No key is stored in this repo.
