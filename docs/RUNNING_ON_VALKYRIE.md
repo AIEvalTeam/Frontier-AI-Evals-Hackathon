@@ -7,7 +7,7 @@ These steps use your local Valkyrie login. Run them from the repo root.
 ```bash
 valk dataset check datasets/starter     # must print "follows the Harbor dataset standard"
 scripts/local_e2e.sh oracle             # expect reward 1.0
-scripts/local_e2e.sh mock               # expect partial_credit 0.67 (the mock is deliberately naive)
+scripts/local_e2e.sh mock               # expect partial_credit 0.6 (the mock is deliberately naive)
 ```
 
 Optional, costs a few model calls: test the real model locally without Modal.

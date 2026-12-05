@@ -30,8 +30,8 @@ Command: `valk run start --agent ./agents/baseline-agent --dataset cornell-hacka
    - It stops when Kimi runs `echo TASK_COMPLETE`, or after `max_steps` (30).
    - It writes `/logs/baseline-agent/trajectory.json` (every message) and `summary.json` (steps, tokens, time).
 6. **Hand-off.** Valkyrie copies only the declared `artifacts` (`/app/solution.py`) out of the agent sandbox, saves the agent logs, and deletes the sandbox.
-7. **Grading.** A fresh sandbox is built from `tests/Dockerfile` with **no network**. `/app/solution.py` is placed in it and `tests/test.sh` runs `grade.py`, which imports the solution and runs 9 hidden cases.
-8. **Scores.** `grade.py` writes `/logs/verifier/reward.json`, e.g. `{"reward": 0.0, "partial_credit": 0.67}`, and `details.json` (which cases failed). Valkyrie stores them on the run.
+7. **Grading.** A fresh sandbox is built from `tests/Dockerfile` with **no network**. `/app/solution.py` is placed in it and `tests/test.sh` runs `grade.py`, which imports the solution and runs 10 hidden cases in a child process that never sees the expected answers.
+8. **Scores.** `grade.py` writes `/logs/verifier/reward.json`, e.g. `{"reward": 0.0, "partial_credit": 0.6}`, and `details.json` (which cases failed). Valkyrie stores them on the run.
 9. **Dataset score.** `metric.py` averages the reward maps of all tasks into `metric.json`.
 
 ## Why the grader is separate
@@ -46,5 +46,5 @@ Command: `valk run start --agent ./agents/baseline-agent --dataset cornell-hacka
 
 ## Two rewards, two questions
 
-- `reward` (all 9 cases pass): "Did the model solve the task?"
+- `reward` (all 10 cases pass): "Did the model solve the task?"
 - `partial_credit` (share of cases): "How close did it get?" Useful for spotting near misses.
