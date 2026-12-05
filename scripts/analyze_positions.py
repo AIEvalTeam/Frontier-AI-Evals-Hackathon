@@ -62,31 +62,48 @@ def stockfish(command=None, eval_file=None):
         engine.quit()
 
 
+def pv_snapshots(analysis):
+    snapshot = []
+    for info in analysis:
+        if "score" not in info or not info.get("pv"):
+            continue
+        if info.get("multipv", 1) == 1 and snapshot:
+            yield snapshot
+            snapshot = []
+        snapshot.append(info)
+    if snapshot:
+        yield snapshot
+
+
 def exact_pv_infos(board, engine, limit, count, root_moves):
-    latest = {}
-    iteration = {}
-    iteration_depth = None
     complete = []
+    partial = []
+    pending = []
+    iteration_depth = 0
     with engine.analysis(
         board, limit, multipv=count, root_moves=root_moves, game=object()
     ) as analysis:
-        for info in analysis:
-            if "score" not in info or not info.get("pv"):
-                continue
-            slot = info.get("multipv", 1)
-            depth = info.get("depth")
-            if slot == 1:
-                iteration = {}
+        for snapshot in pv_snapshots(analysis):
+            depth = max(info.get("depth", 0) for info in snapshot)
+            if depth > iteration_depth:
+                complete = pending or complete
+                pending = []
                 iteration_depth = depth
-            if info.get("lowerbound") or info.get("upperbound"):
-                iteration.pop(slot, None)
+            # Stockfish 15.1 can emit a full, unbounded snapshot at cutoff
+            # even when the last iteration never completed. Discard earlier
+            # snapshots from that same iteration as well.
+            if limit.nodes is not None and any(info.get("nodes", 0) >= limit.nodes for info in snapshot):
+                pending = []
                 continue
-            latest[slot] = info
-            if depth == iteration_depth:
-                iteration[slot] = info
-                if len(iteration) == count:
-                    complete = list(iteration.values())
-    return complete or list(latest.values())
+            exact = [info for info in snapshot if not (info.get("lowerbound") or info.get("upperbound"))]
+            if (
+                [info.get("multipv", 1) for info in exact] == list(range(1, count + 1))
+                and len({info.get("depth") for info in exact}) == 1
+            ):
+                pending = exact
+            elif len(exact) >= len(partial):
+                partial = exact
+    return pending or complete or partial
 
 
 def search(board, engine, limit, count, root_moves=None):
