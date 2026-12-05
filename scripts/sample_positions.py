@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Iterable, Iterator, Sequence
@@ -316,13 +317,17 @@ def iter_rows(source: str) -> Iterator[dict]:
 
 def write_jsonl(positions: Iterable[Position], output: Path) -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
-    tmp = output.with_name(output.name + ".tmp")
+    fd, tmp_name = tempfile.mkstemp(dir=output.parent, prefix=f".{output.name}.", suffix=".tmp")
     count = 0
-    with tmp.open("w", encoding="utf-8") as fh:
-        for position in positions:
-            fh.write(json.dumps(position.to_record(), ensure_ascii=False) + "\n")
-            count += 1
-    os.replace(tmp, output)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            for position in positions:
+                fh.write(json.dumps(position.to_record(), ensure_ascii=False) + "\n")
+                count += 1
+        os.replace(tmp_name, output)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
     return count
 
 

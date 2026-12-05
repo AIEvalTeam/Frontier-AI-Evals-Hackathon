@@ -224,3 +224,13 @@ def test_shortfall_does_not_overwrite_existing_output(tmp_path):
     code = sp.main(["--source", str(src), "-o", str(out), "-n", "3", "--max-rows", "4"])
     assert code == 1
     assert out.read_text() == "existing\n"
+
+
+def test_write_leaves_tmp_siblings_alone(tmp_path):
+    out = tmp_path / "raw.jsonl"
+    sibling = tmp_path / "raw.jsonl.tmp"
+    sibling.write_text("keep me\n")
+    sp.write_jsonl(sp.sample_positions(synthetic_rows(), num_positions=3, seed=0), out)
+    assert sibling.read_text() == "keep me\n"
+    assert len(out.read_text().splitlines()) == 3
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["raw.jsonl", "raw.jsonl.tmp"]
