@@ -23,6 +23,7 @@ def grade(reference, answer):
     legal = set(reference["legal_san"])
     votes = {}
     invalid_answers = {}
+    request_error_count = 0
     for level in levels:
         reply = data.get(level)
         if not isinstance(reply, dict):
@@ -35,6 +36,7 @@ def grade(reference, answer):
             votes[level] = ("no", alternative)
         else:
             invalid_answers[level] = reply.get("request_error") or "unparseable"
+            request_error_count += bool(reply.get("request_error"))
 
     counts = Counter(votes.values())
     complete = len(votes) == len(levels)
@@ -48,6 +50,7 @@ def grade(reference, answer):
         "distinct_answers": len(counts),
         "correct_rate": counts[expected] / len(levels),
         "invalid_answers": invalid_answers,
+        "request_error_count": request_error_count,
         "skill_labels": {
             level: "invalid" if level not in votes else "kept" if votes[level][0] == "yes"
             else f"corrected_rank{ranked.index(votes[level][1]) + 1}" if votes[level][1] in ranked else "other"
@@ -72,6 +75,7 @@ def main():
             "position_id": reference["position_id"],
             "move_type": reference["move_type"],
             "invalid_answers": score["invalid_answers"],
+            "request_error_count": score["request_error_count"],
             "skill_labels": score["skill_labels"],
             "skill_flips": score["skill_flips"],
             "answer_found": answer_path.is_file(),

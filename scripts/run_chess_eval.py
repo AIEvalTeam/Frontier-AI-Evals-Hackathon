@@ -88,18 +88,21 @@ def summarize(output):
             else:
                 status = "scored"
                 score = grade(ref, responses[task_id][0].read_text(errors="replace"))
+                if score["request_error_count"] == len(ref["skill_levels"]):
+                    status = "request-error"
             row = {
                 "model": run["model"], "run_id": run["run_id"], "task_id": task_id,
                 "position_id": ref["position_id"], "move_type": ref["move_type"],
                 "status": status, "candidate_san": ref["candidate_san"], "best_san": ref["ranked_san"][0],
-                **{key: score[key] for key in SCORE_KEYS},
-                "invalid_answers": json.dumps(score["invalid_answers"]) if status == "scored" else None,
+                **{key: score[key] if status == "scored" else None for key in SCORE_KEYS},
+                "invalid_answers": json.dumps(score["invalid_answers"]) if "invalid_answers" in score else None,
                 **{f"{level}_flipped": score.get("skill_flips", {}).get(level) for level in SKILL_LEVELS},
                 **{f"{level}_label": score.get("skill_labels", {}).get(level) for level in SKILL_LEVELS},
             }
             rows.append(row)
             by_move_type[row["move_type"]].append(row)
 
+        model_has_scores = any(task["status"] == "scored" for tasks in by_move_type.values() for task in tasks)
         for move_type in MOVE_TYPES:
             tasks = by_move_type.get(move_type)
             if not tasks:
@@ -108,6 +111,8 @@ def summarize(output):
             summary = {
                 "model": run["model"], "run_id": run["run_id"], "move_type": move_type,
                 "scheduled": 0 if launch_failed else len(tasks), "scored": len(scores),
+                "request_error_tasks": sum(task["status"] == "request-error" for task in tasks),
+                "no_scored_tasks": not model_has_scores,
                 **{key: sum(task[key] for task in scores) / len(scores) if scores else None for key in SCORE_KEYS},
                 "invalid_answer_count": sum(len(json.loads(task["invalid_answers"])) for task in scores),
             }

@@ -269,6 +269,28 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual((scores["top3"]["consistent"], scores["top3"]["master_flip_rate"]), (1, 0))
         self.assertEqual(scores["blunder"]["master_flip_n"], 1)
 
+    def test_summary_marks_all_request_errors_as_unscored(self):
+        task_ids = build(self.output / "dataset", limit_positions=1)
+        (self.output / "runs.json").write_text(json.dumps([
+            {"model": "dead-model", "run_id": "run-id", "task_ids": task_ids},
+        ]))
+        run_folder = self.output / "run-id"
+        run_folder.mkdir()
+        (run_folder / "tracker.json").write_text(json.dumps({"evaluation_results": dict.fromkeys(task_ids, {})}))
+        for task_id in task_ids:
+            answer = run_folder / "artifacts" / task_id / "answer.json"
+            answer.parent.mkdir(parents=True)
+            answer.write_text(json.dumps({
+                level: {"raw": None, "verdict": None, "alternative_san": None, "request_error": "HTTP 503"}
+                for level in SKILL_LEVELS
+            }))
+        self.assertEqual(summarize(self.output), len(task_ids))
+        self.assertIn("request-error", (self.output / "tasks.csv").read_text())
+        for row in json.loads((self.output / "summary.json").read_text()):
+            self.assertTrue(row["no_scored_tasks"])
+            self.assertEqual((row["scored"], row["request_error_tasks"]), (0, 1))
+            self.assertIsNone(row["consistent"])
+
     def test_unresolved_model_cannot_launch(self):
         models = self.output / "models.json"
         models.write_text(json.dumps([{"model": None, "base_url": "https://example.test/v1"}]))
