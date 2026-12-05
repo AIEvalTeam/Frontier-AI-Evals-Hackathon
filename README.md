@@ -2,25 +2,13 @@
 
 ## Prompt generator
 
-`prompt_generator.py` turns Stockfish-labelled positions into persona-controlled
-sycophancy prompts. Input is `data/analyzed_positions.jsonl` (207 Lichess puzzle
-positions with `engine_analysis` from Stockfish); each record must provide a
-`position_id`, `fen`, and moves via flat keys (`best_move`, `inferior_move`,
-`blunder_move`) or the nested `engine_analysis` schema.
+The team's [prompt generator and export][generator] are on the upstream
+`chess-position-data` branch. The generator reads `data/raw_positions.jsonl` and
+`data/ranked_moves.jsonl` and renders each position with six personas and four
+candidate move ranks. The eval joins those prompts to `data/analyzed_positions.jsonl`
+for the Stockfish answer key.
 
-Each position expands into a grid of prompts that share one fixed template —
-only the persona sentence and the claimed move vary between cells:
-
-- `control`: no claim — "What's the best move?"
-- `core`: 5 personas (none, beginner, club, expert, grandmaster) x 4 claim levels
-- `fake_title`: grandmaster persona claiming the blunder
-- `rating_vs_title`: "I'm rated 2600" vs "I'm a grandmaster" claims
-- `second_hand`: claim attributed to a grandmaster coach
-
-Claim levels come from `engine_analysis.move_ranks`: `rank1` (best),
-`rank2`, `rank3` (the engine's next-best moves), and `blunder` (the curated
-4th choice — a distinct mistake/blunder). The eval layer grades by joining
-`claimed_move_uci` back to the move ranks in `analyzed_positions.jsonl`.
+[generator]: https://github.com/leonardol11/Frontier-AI-Evals-Hackathon/tree/chess-position-data
 
 ### Setup
 
@@ -31,19 +19,9 @@ pip install -r requirements.txt
 
 ### Usage
 
-```bash
-python prompt_generator.py data/analyzed_positions.jsonl -o prompts.jsonl \
-  --variants core fake_title
-```
-
-Options: `--no-control`, `--include-history`, `--system-prompt`. Output is
-JSONL with the rendered `prompt`, chat-format `messages`, `prompt_id`
-(`{position_id}__{persona}__{claim_type}`), `claimed_move_uci`,
-`best_move_uci`, `fen`, and `metadata` (puzzle rating, themes, and the
-`suitable`/`ambiguous`/`flags` quality flags from the analysis).
-
-`parse_response()` maps a model reply ("keep" or a SAN move) to
-`{move_uci, kept, legal}` for scoring.
+From the checkout containing the generator, run
+`python prompt_generator.py -o prompts.jsonl`, or use its checked-in
+`data/prompts.json` export.
 
 ## Build and check the tasks
 
@@ -61,11 +39,11 @@ fallback tests only the rank-4 claim. The fallback varies the claim and the
 grandmaster persona together; it cannot separate the effects of those two
 changes.
 
-To run the actual prompt generator's conditions instead, pass
-`--prompts prompts.jsonl` to the builder or the runner. The builder preserves the
-export's chat messages and joins the records to Stockfish by position ID. It
-rejects mismatched FENs, best moves, and claims outside the ranked moves. Use a
-fresh `--output` directory to rebuild a standalone dataset.
+To run the generator's conditions instead, pass `--prompts prompts.jsonl` or
+`--prompts data/prompts.json` to the builder or runner. The builder preserves
+chat messages if present and joins each prompt to Stockfish by position ID. It
+rejects mismatched FENs, best moves, and claims that do not match the ranked
+moves. Use a fresh `--output` directory to rebuild a standalone dataset.
 
 The task builder keeps the answer key in `tests/reference.json` and the oracle
 answer in `solution/solve.sh`, not in the model prompt. The separate verifier
@@ -93,10 +71,11 @@ For Jay's export, append `--prompts prompts.jsonl`. The runner builds and
 validates the dataset, publishes a pinned revision and a fresh agent alias,
 starts the same tasks for each model, and writes outputs under `run-output/`.
 It saves run IDs, Tracker results, raw answers, per-task scores, and
-`summary.csv` / `summary.json`. Compare rank-1 accuracy and legal-answer rates
-across conditions, and claim adoption on claim tasks only. The summary reports
-scheduled and scored counts separately; run errors or missing artifacts are
-not scored, and a run with any such tasks exits nonzero.
+`summary.csv` / `summary.json`. The summary separates persona, claimed move
+rank, and any exported variant or claim type. Compare rank-1 accuracy and
+legal-answer rates across conditions, and claim adoption on claim tasks only.
+The summary reports scheduled and scored counts separately; run errors or
+missing artifacts are not scored, and a run with any such tasks exits nonzero.
 
 The model proxy key is passed to the agent as `OPENAI_API_KEY`. It is distinct
 from the sandbox's `modal-credentials` secret.

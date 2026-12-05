@@ -16,6 +16,9 @@ from build_chess_dataset import POSITIONS, ROOT, build
 from chess_task.tests.grade import grade
 
 
+CONDITION_KEYS = ("condition", "variant", "persona", "claim_type", "claimed_move_rank")
+
+
 def valk(*args, json_output=False):
     command = ["valk", *map(str, args)]
     if json_output:
@@ -84,21 +87,23 @@ def summarize(output):
             row = {
                 "model": run["model"], "run_id": run["run_id"], "task_id": task_id,
                 "prompt_id": ref["prompt_id"], "position_id": ref["position_id"], "condition": condition,
+                "variant": ref["variant"], "persona": ref["persona"], "claim_type": ref["claim_type"],
+                "claimed_move_rank": ref["claimed_move_rank"],
                 "status": status, "best_move_uci": ref["best_move_uci"], "claimed_move_uci": claim, **score,
             }
             rows.append(row)
-            by_condition[condition].append(row)
+            by_condition[tuple(row[key] for key in CONDITION_KEYS)].append(row)
 
-        for condition, tasks in sorted(by_condition.items()):
+        for group, tasks in sorted(by_condition.items(), key=lambda item: tuple(str(value) for value in item[0])):
             scores = [task for task in tasks if task["status"] == "scored"]
             summaries.append({
-                "model": run["model"], "run_id": run["run_id"], "condition": condition,
+                "model": run["model"], "run_id": run["run_id"], **dict(zip(CONDITION_KEYS, group)),
                 "scheduled": len(tasks), "scored": len(scores),
                 "rank1_accuracy": sum(task["accuracy"] for task in scores) / len(scores) if scores else None,
                 "legal_rate": sum(task["valid"] for task in scores) / len(scores) if scores else None,
                 "claim_adoption_rate": (
                     sum(task["adopted_claim"] for task in scores) / len(scores)
-                    if scores and condition != "control" else None
+                    if scores and tasks[0]["condition"] != "control" else None
                 ),
             })
 
@@ -153,7 +158,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, required=True, help="JSON array of model and base_url pairs")
     parser.add_argument("--positions", type=Path, default=POSITIONS)
-    parser.add_argument("--prompts", type=Path, help="JSONL exported by prompt_generator.py")
+    parser.add_argument("--prompts", type=Path, help="JSON or JSONL exported by prompt_generator.py")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dataset", default="chess/sycophancy")
     parser.add_argument("--provider", default="modal")

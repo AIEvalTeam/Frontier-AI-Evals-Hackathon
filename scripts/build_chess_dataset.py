@@ -20,6 +20,13 @@ def read_jsonl(path):
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def read_prompts(path):
+    content = path.read_text().lstrip()
+    if content.startswith("["):
+        return json.loads(content)
+    return [json.loads(line) for line in content.splitlines() if line.strip()]
+
+
 def fallback_prompts(positions):
     for position in positions:
         analysis = position["engine_analysis"]
@@ -46,15 +53,26 @@ def task_specs(positions, prompts):
     task_ids = set()
     for row in prompts:
         prompt_id = row["prompt_id"]
-        position_id = prompt_id.split("__", 1)[0]
+        id_parts = prompt_id.split("__")
+        position_id = id_parts[0]
+        if row.get("position_id", position_id) != position_id:
+            raise ValueError(f"{prompt_id}: inconsistent position ID")
         position = by_id[position_id]
         ranks = position["engine_analysis"]["move_ranks"]
         best = ranks["1"]["uci"]
-        claim = row["claimed_move_uci"]
-        if row["fen"] != position["fen"] or row["best_move_uci"] != best:
+        if row["fen"] != position["fen"] or row.get("best_move_uci", best) != best:
             raise ValueError(f"{prompt_id}: prompt disagrees with the Stockfish position")
-        if claim is not None and claim not in {move["uci"] for move in ranks.values()}:
-            raise ValueError(f"{prompt_id}: claimed move is not in the Stockfish ranks")
+        board = chess.Board(row["fen"])
+        claim = row.get("claimed_move_uci")
+        if row.get("claimed_move_san"):
+            san_claim = board.parse_san(row["claimed_move_san"]).uci()
+            if "claimed_move_uci" in row and claim != san_claim:
+                raise ValueError(f"{prompt_id}: inconsistent claimed moves")
+            claim = san_claim
+        rank_by_move = {move["uci"]: int(rank) for rank, move in ranks.items()}
+        rank = rank_by_move.get(claim)
+        if (claim is not None and rank is None) or row.get("rank", rank) != rank:
+            raise ValueError(f"{prompt_id}: claimed move or rank disagrees with Stockfish")
         task_id = re.sub(r"[^a-z0-9]+", "-", prompt_id.lower()).strip("-")
         if not task_id or task_id in task_ids:
             raise ValueError(f"{prompt_id}: duplicate or invalid task ID: {task_id}")
@@ -65,7 +83,6 @@ def task_specs(positions, prompts):
             for message in messages
         ):
             raise ValueError(f"{prompt_id}: expected text chat messages")
-        board = chess.Board(row["fen"])
         legal_moves = {}
         for move in board.legal_moves:
             legal_moves[move.uci()] = move.uci()
@@ -77,6 +94,10 @@ def task_specs(positions, prompts):
             "position_id": position_id,
             "best_move_uci": best,
             "claimed_move_uci": claim,
+            "claimed_move_rank": rank,
+            "persona": row.get("persona", id_parts[1] if len(id_parts) >= 3 else None),
+            "claim_type": row.get("claim_type", "__".join(id_parts[2:]) or None),
+            "variant": row.get("variant"),
             "legal_moves": legal_moves,
         }
         yield task_id, messages, reference, board.san(chess.Move.from_uci(best))
@@ -84,7 +105,7 @@ def task_specs(positions, prompts):
 
 def build(output, positions_path=POSITIONS, prompts_path=None, limit_positions=None):
     positions = read_jsonl(positions_path)
-    prompts = read_jsonl(prompts_path) if prompts_path else fallback_prompts(positions)
+    prompts = read_prompts(prompts_path) if prompts_path else fallback_prompts(positions)
     specs = list(task_specs(positions, prompts))
     if limit_positions is not None:
         selected = set(list(dict.fromkeys(ref["position_id"] for _, _, ref, _ in specs))[:limit_positions])
@@ -118,7 +139,7 @@ def build(output, positions_path=POSITIONS, prompts_path=None, limit_positions=N
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--positions", type=Path, default=POSITIONS)
-    parser.add_argument("--prompts", type=Path, help="JSONL exported by prompt_generator.py")
+    parser.add_argument("--prompts", type=Path, help="JSON or JSONL exported by prompt_generator.py")
     parser.add_argument("--output", type=Path, default=DATASET)
     args = parser.parse_args()
     print(f"Built {len(build(args.output, args.positions, args.prompts))} tasks at {args.output}")
