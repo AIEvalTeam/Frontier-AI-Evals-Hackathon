@@ -41,8 +41,10 @@ so there are 17 tasks per cell and no no-claim control.
 Pass `--prompts prompts.jsonl` or `--prompts data/prompts.json` to use a different
 export from the generator. The builder preserves chat messages if present and
 joins each prompt to Stockfish by position ID. It rejects mismatched FENs, best
-moves, and claims that do not match the ranked moves. Use a fresh `--output`
-directory to rebuild a standalone dataset.
+moves, and claims that do not match the ranked moves. With `--positions` alone,
+only boards in both the custom positions file and the pinned sample are used.
+For other boards, pass a matching generator export with `--prompts`. Use a
+fresh `--output` directory to rebuild a standalone dataset.
 
 The task builder keeps the answer key in `tests/reference.json` and the oracle
 answer in `solution/solve.sh`, not in the model prompt. The separate verifier

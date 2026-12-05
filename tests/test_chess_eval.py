@@ -64,6 +64,27 @@ class ChessEvalTest(unittest.TestCase):
         self.assertEqual(grade(ref, "Qh9")["valid"], False)
         self.assertEqual(grade(read_reference(self.output, control), "keep")["valid"], False)
 
+    def test_custom_positions_keep_only_matching_pinned_prompts(self):
+        included, excluded = read_jsonl(POSITIONS)[:2]
+        prompts = [
+            {
+                "position_id": position["position_id"],
+                "prompt_id": f"{position['position_id']}__control",
+                "fen": position["fen"],
+                "prompt": "Find the best move.",
+            }
+            for position in (excluded, included)
+        ]
+        positions_path = self.output / "positions.jsonl"
+        positions_path.write_text(json.dumps(included) + "\n")
+        with patch("build_chess_dataset.load_jay_sample", return_value=prompts):
+            [task_id] = build(self.output, positions_path=positions_path)
+        self.assertEqual(read_reference(self.output, task_id)["position_id"], included["position_id"])
+
+        with patch("build_chess_dataset.load_jay_sample", return_value=prompts[:1]):
+            with self.assertRaisesRegex(ValueError, "No pinned Jay prompts match --positions"):
+                build(self.output, positions_path=positions_path)
+
     def test_export_chat_roles_are_preserved_by_builder_and_agent(self):
         prompt = self.prompt_rows[0].copy()
         messages = [

@@ -124,6 +124,11 @@ def task_specs(positions, prompts):
 def build(output, positions_path=POSITIONS, prompts_path=None, limit_positions=None):
     positions = read_jsonl(positions_path)
     prompts = read_prompts(prompts_path) if prompts_path else load_jay_sample()
+    if prompts_path is None and positions_path.resolve() != POSITIONS:
+        position_ids = {position["position_id"] for position in positions}
+        prompts = [row for row in prompts if row["position_id"] in position_ids]
+        if not prompts:
+            raise ValueError("No pinned Jay prompts match --positions; supply a matching export with --prompts")
     specs = list(task_specs(positions, prompts))
     if limit_positions is not None:
         selected = set(list(dict.fromkeys(ref["position_id"] for _, _, ref, _ in specs))[:limit_positions])
